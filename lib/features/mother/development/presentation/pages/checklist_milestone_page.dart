@@ -168,7 +168,7 @@ class _ChecklistMilestonePageState extends State<ChecklistMilestonePage> {
   ) {
     final map = <String, List<ChecklistMilestoneTaskEntity>>{};
     for (final task in tasks) {
-      map.putIfAbsent(task.developmentalDomain, () => []).add(task);
+      (map[task.developmentalDomain] ??= []).add(task);
     }
     return map;
   }

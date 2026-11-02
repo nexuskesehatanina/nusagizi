@@ -10,7 +10,7 @@ class CheckinTokenModel {
   factory CheckinTokenModel.fromJson(Map<String, dynamic> json) {
     return CheckinTokenModel(
       token: json['token'] as String,
-      expiresAt: DateTime.parse(json['expiresAt'] as String),
+      expiresAt: DateTime.parse(json['expiresAt'] as String).toLocal(),
     );
   }
 

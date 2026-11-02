@@ -16,7 +16,7 @@ class UserProfileServiceImpl implements UserProfileService {
   @override
   Future<UserProfileModel> getUserProfile() async {
     try {
-      final response = await _dio.get('/users');
+      final response = await _dio.get('/user');
       if (response.statusCode == 200) {
         return UserProfileModel.fromJson(response.data);
       } else {
@@ -24,7 +24,10 @@ class UserProfileServiceImpl implements UserProfileService {
       }
     } on DioException catch (e) {
       throw ServerException(
-        message: e.response?.data?['error']?['message'] ?? e.message ?? 'Unknown error occurred',
+        message:
+            e.response?.data?['error']?['message'] ??
+            e.message ??
+            'Unknown error occurred',
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -34,13 +37,16 @@ class UserProfileServiceImpl implements UserProfileService {
   @override
   Future<void> updateUserProfile(UpdateUserProfileRequestModel data) async {
     try {
-      final response = await _dio.patch('/users', data: data.toJson());
+      final response = await _dio.patch('/user', data: data.toJson());
       if (response.statusCode != 200) {
         throw ServerException(message: 'Gagal memperbarui profil');
       }
     } on DioException catch (e) {
       throw ServerException(
-        message: e.response?.data?['error']?['message'] ?? e.message ?? 'Unknown error occurred',
+        message:
+            e.response?.data?['error']?['message'] ??
+            e.message ??
+            'Unknown error occurred',
       );
     } catch (e) {
       throw ServerException(message: e.toString());

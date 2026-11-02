@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
 import 'package:nusagizi/core/utils/date_helper.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/daily_menu_model.dart';
+import 'package:nusagizi/features/mother/nutrition/data/models/daily_shop_group_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/nutrition_report_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/nutrition_today_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/recipe_detail_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/recipe_model.dart';
-import 'package:nusagizi/features/mother/nutrition/data/models/shopping_item_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/swap_ingredient_request_model.dart';
-import 'package:nusagizi/features/mother/nutrition/domain/entities/shopping_item_entity.dart';
+import 'package:nusagizi/features/mother/nutrition/domain/entities/daily_shop_group_entity.dart';
 
 abstract class ChildNutritionService {
   Future<List<NutritionReportModel>> getNutritionReports(
@@ -33,7 +33,7 @@ abstract class ChildNutritionService {
 
   Future<List<RecipeModel>> getBookmarkedRecipes(String childId);
 
-  Future<List<ShoppingItemEntity>> getDailyShop(DateTime date);
+  Future<List<DailyShopGroupEntity>> getDailyShop(DateTime date);
 
   Future<void> swapIngredient(List<SwapIngredientRequestModel> requests);
 
@@ -248,7 +248,7 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
   }
 
   @override
-  Future<List<ShoppingItemEntity>> getDailyShop(DateTime date) async {
+  Future<List<DailyShopGroupEntity>> getDailyShop(DateTime date) async {
     try {
       final response = await dio.get(
         '/menu/daily-shop',
@@ -256,11 +256,12 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
       );
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = response.data;
-        return data
+        final reports = response.data as List<dynamic>? ?? const [];
+        return reports
             .map(
-              (json) =>
-                  ShoppingItemModel.fromJson(json as Map<String, dynamic>),
+              (reportJson) => DailyShopGroupModel.fromJson(
+                reportJson as Map<String, dynamic>,
+              ),
             )
             .toList();
       } else {
@@ -282,10 +283,26 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
   @override
   Future<void> swapIngredient(List<SwapIngredientRequestModel> requests) async {
     try {
-      await dio.patch(
+      if (requests.isEmpty ||
+          requests.any(
+            (request) => request.reportId != requests.first.reportId,
+          )) {
+        throw const ServerException(
+          message: 'Bahan yang ditukar harus berasal dari laporan yang sama',
+        );
+      }
+      final response = await dio.patch(
         '/recipes/main-ingredients/priority',
-        data: requests.map((r) => r.toJson()).toList(),
+        data: {
+          'report_id': requests.first.reportId,
+          'selections': requests
+              .map((request) => request.toSelectionJson())
+              .toList(),
+        },
       );
+      if (response.statusCode != 200) {
+        throw const ServerException(message: 'Gagal menukar prioritas bahan');
+      }
     } on DioException catch (e) {
       String message = 'Terjadi kesalahan jaringan';
       if (e.response != null && e.response?.data != null) {
@@ -336,7 +353,7 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
           'report_date': DateHelper.toApiDate(date),
         },
       );
-      if (response.statusCode != 200 && response.statusCode != 201) {
+      if (response.statusCode != 200) {
         throw const ServerException(message: 'Gagal menggunakan resep ini');
       }
     } on DioException catch (e) {

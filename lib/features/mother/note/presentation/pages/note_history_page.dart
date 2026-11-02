@@ -12,7 +12,6 @@ import 'package:nusagizi/features/mother/note/presentation/widgets/note_card.dar
 import 'package:nusagizi/features/mother/note/presentation/widgets/note_empty_state.dart';
 import 'package:nusagizi/features/mother/note/presentation/widgets/note_filter_dropdown.dart';
 import 'package:nusagizi/features/mother/note/presentation/widgets/note_selection_sheet.dart';
-import 'package:intl/intl.dart';
 
 class NoteHistoryPage extends StatefulWidget {
   const NoteHistoryPage({super.key});
@@ -58,10 +57,6 @@ class _NoteHistoryPageState extends State<NoteHistoryPage> {
           : _months.indexOf(_selectedMonth) + 1,
       childName: _selectedChild == 'Semua Anak' ? null : _selectedChild,
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('d MMM yyyy', 'id_ID').format(date);
   }
 
   @override
@@ -175,12 +170,12 @@ class _NoteHistoryPageState extends State<NoteHistoryPage> {
               child: NoteCard(
                 id: note.id,
                 childName: note.childName,
-                date:
-                    '${_formatDate(note.createdAt)} - ${_formatDate(note.validUntil)}',
-                desc: note.recommendation,
-                pantangan: note.prohibitionCount,
-                alergi: note.allergyCount,
-                isActive: false,
+                periodStart: note.periodStart,
+                periodEnd: note.periodEnd,
+                evaluationTarget: note.evaluationTarget,
+                prohibitionCount: note.prohibitionCount,
+                spiceCount: note.spiceCount,
+                cookingMethodCount: note.cookingMethodCount,
               ),
             );
           }),

@@ -15,7 +15,7 @@ class ChildDevelopmentHistoryModel extends ChildDevelopmentHistoryEntity {
       kpspScore: json['kpsp_score'] as int,
       monthTarget: json['month_target'] as int,
       status: json['status'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     );
   }
 }

@@ -51,16 +51,17 @@ class AuthRepositoryImpl implements AuthRepository {
         userLogin.password,
       );
 
-      final user = credentials.user;
-      // Role langsung diambil dari JWT — Auth0 Post-Login Action selalu menyertakan role claim.
-      final String role = JwtUtils.decodeRole(credentials.accessToken);
+      final profile = await service.getCurrentUser();
+      if (profile.id.isEmpty) {
+        throw ServerException(message: 'Profil user tidak memiliki users.id');
+      }
 
       return Right(
         UserEntity(
-          id: user.sub,
-          username: user.name ?? '',
-          email: user.email ?? '',
-          role: role,
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          role: JwtUtils.decodeRole(credentials.accessToken),
         ),
       );
     } on ServerException catch (e) {
@@ -80,16 +81,17 @@ class AuthRepositoryImpl implements AuthRepository {
         return Left(CancelledFailure());
       }
 
-      final user = credentials.user;
-      // Role langsung diambil dari JWT.
-      final String role = JwtUtils.decodeRole(credentials.accessToken);
+      final profile = await service.getCurrentUser();
+      if (profile.id.isEmpty) {
+        throw ServerException(message: 'Profil user tidak memiliki users.id');
+      }
 
       return Right(
         UserEntity(
-          id: user.sub,
-          username: user.name ?? '',
-          email: user.email ?? '',
-          role: role,
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          role: JwtUtils.decodeRole(credentials.accessToken),
         ),
       );
     } on ServerException catch (e) {
@@ -114,21 +116,22 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, UserEntity>> getCurrentUser() async {
     try {
-      final credentials = await service.getCurrentUser();
+      final credentials = await service.getValidCredentials();
       if (credentials == null) {
         return Left(ServerFailure(message: 'No valid session'));
       }
 
-      final user = credentials.user;
-      // Role langsung diambil dari JWT.
-      final String role = JwtUtils.decodeRole(credentials.accessToken);
+      final profile = await service.getCurrentUser();
+      if (profile.id.isEmpty) {
+        throw ServerException(message: 'Profil user tidak memiliki users.id');
+      }
 
       return Right(
         UserEntity(
-          id: user.sub,
-          username: user.name ?? '',
-          email: user.email ?? '',
-          role: role,
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          role: JwtUtils.decodeRole(credentials.accessToken),
         ),
       );
     } on ServerException catch (e) {
@@ -178,15 +181,17 @@ class AuthRepositoryImpl implements AuthRepository {
       // Menggunakan AuthService.login yang sudah ada (tidak duplikasi logika).
       final credentials = await service.login(params.email, params.password);
 
-      final user = credentials.user;
-      final String role = JwtUtils.decodeRole(credentials.accessToken);
+      final profile = await service.getCurrentUser();
+      if (profile.id.isEmpty) {
+        throw ServerException(message: 'Profil user tidak memiliki users.id');
+      }
 
       return Right(
         UserEntity(
-          id: user.sub,
-          username: user.name ?? '',
-          email: user.email ?? '',
-          role: role,
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          role: JwtUtils.decodeRole(credentials.accessToken),
         ),
       );
     } on ServerException catch (e) {

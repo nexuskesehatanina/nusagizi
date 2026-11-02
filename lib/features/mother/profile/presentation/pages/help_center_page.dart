@@ -49,9 +49,7 @@ class HelpCenterPage extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
                 decoration: BoxDecoration(
-                  color: const Color(
-                    0xFF0C9C48,
-                  ), // Close match to screenshot green
+                  color: const Color(0xFF0C9C48),
                   borderRadius: BorderRadius.circular(16.r),
                 ),
                 child: Row(

@@ -16,7 +16,7 @@ class CaregiverProfileServiceImpl implements CaregiverProfileService {
   @override
   Future<CaregiverProfileModel> getCaregiverProfile() async {
     try {
-      final response = await _dio.get('/users');
+      final response = await _dio.get('/user');
       if (response.statusCode == 200) {
         return CaregiverProfileModel.fromJson(response.data);
       } else {
@@ -39,7 +39,7 @@ class CaregiverProfileServiceImpl implements CaregiverProfileService {
     UpdateCaregiverProfileRequestModel data,
   ) async {
     try {
-      final response = await _dio.patch('/users', data: data.toJson());
+      final response = await _dio.patch('/user', data: data.toJson());
       if (response.statusCode != 200) {
         throw const ServerException(message: 'Gagal memperbarui profil');
       }

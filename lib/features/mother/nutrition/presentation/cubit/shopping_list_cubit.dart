@@ -25,8 +25,9 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
     final result = await getDailyShopUseCase(DateTime.now());
     result.fold(
       (failure) => emit(ShoppingListError(failure.message)),
-      (items) =>
-          emit(ShoppingListLoaded(items: items, checkedMap: currentCheckedMap)),
+      (groups) => emit(
+        ShoppingListLoaded(groups: groups, checkedMap: currentCheckedMap),
+      ),
     );
   }
 
@@ -40,7 +41,7 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
     }
   }
 
-  // Reset all checked items — call this when a new menu is generated
+  // Reset all checked items â€” call this when a new menu is generated
   void clearCheckedItems() {
     if (state is ShoppingListLoaded) {
       emit((state as ShoppingListLoaded).copyWith(checkedMap: const {}));
@@ -48,6 +49,7 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
   }
 
   Future<void> swapIngredient(
+    String reportId,
     List<ShoppingItemEntity> items,
     String selectedSubstituteName,
   ) async {
@@ -61,9 +63,11 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
       // Optimistic UI update: show loading state immediately
       final loadingMap = Map<String, bool>.from(currentState.swapLoadingMap)
         ..[swapKey] = true;
-      emit(currentState.copyWith(swapLoadingMap: loadingMap));
+      emit(
+        currentState.copyWith(swapLoadingMap: loadingMap, clearSwapError: true),
+      );
 
-      // Batch collect swap requests for all related recipes
+      // Batch collect swap requests using the report context owned by the group.
       final requests = <SwapIngredientRequestEntity>[];
       for (final item in items) {
         SubstituteItemEntity? matched;
@@ -79,6 +83,7 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
         if (matched != null) {
           requests.add(
             SwapIngredientRequestEntity(
+              reportId: reportId,
               recipeId: item.recipeId,
               slot: item.slot,
               priority: matched.priority,
@@ -87,27 +92,39 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
         }
       }
 
-      // Abort if the selected substitute is not found in any of the recipes
+      // Abort only if NO item has the selected substitute.
       if (requests.isEmpty) {
         final revertedMap = Map<String, bool>.from(
           (state as ShoppingListLoaded).swapLoadingMap,
         )..[swapKey] = false;
-        emit(currentState.copyWith(swapLoadingMap: revertedMap));
+        emit(
+          currentState.copyWith(
+            swapLoadingMap: revertedMap,
+            swapErrorMessage:
+                'Pilihan bahan tidak dapat diproses. Muat ulang daftar belanja lalu coba kembali.',
+          ),
+        );
         return;
       }
 
       final result = await swapIngredientUseCase(requests);
 
       result.fold((failure) {
-        // Copy current map and revert swap loading state
-        final revertedMap = Map<String, bool>.from(
-          (state as ShoppingListLoaded).swapLoadingMap,
-        )..[swapKey] = false;
+        if (isClosed) return;
+        if (state is ShoppingListLoaded) {
+          // Copy current map and revert swap loading state
+          final revertedMap = Map<String, bool>.from(
+            (state as ShoppingListLoaded).swapLoadingMap,
+          )..[swapKey] = false;
 
-        // Emit new state with updated swap loading map
-        emit(
-          (state as ShoppingListLoaded).copyWith(swapLoadingMap: revertedMap),
-        );
+          // Emit new state with updated swap loading map
+          emit(
+            (state as ShoppingListLoaded).copyWith(
+              swapLoadingMap: revertedMap,
+              swapErrorMessage: failure.message,
+            ),
+          );
+        }
       }, (_) async => await fetchDailyShop());
     }
   }
@@ -120,7 +137,7 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
         final checkedMap = checkedMapData.map(
           (key, value) => MapEntry(key, value as bool),
         );
-        return ShoppingListLoaded(items: const [], checkedMap: checkedMap);
+        return ShoppingListLoaded(groups: const [], checkedMap: checkedMap);
       }
     } catch (_) {}
     return null;

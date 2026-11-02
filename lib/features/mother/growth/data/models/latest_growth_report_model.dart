@@ -17,7 +17,7 @@ class LatestGrowthReportModel extends LatestGrowthReportEntity {
     final measuredAtStr = json['measured_at'] as String;
     DateTime measuredAt;
     try {
-      measuredAt = DateTime.parse(measuredAtStr);
+      measuredAt = DateTime.parse(measuredAtStr).toLocal();
     } catch (_) {
       measuredAt = DateFormat('dd-MM-yyyy').parse(measuredAtStr);
     }

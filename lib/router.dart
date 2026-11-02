@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -48,6 +48,7 @@ import 'package:nusagizi/features/mother/nutrition/presentation/pages/all_menu_p
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/history_menu_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/nutrition_history_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/recipe_detail_page.dart';
+import 'package:nusagizi/features/mother/nutrition/presentation/pages/checkout_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/saved_recipe_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/shopping_list_page.dart';
 import 'package:nusagizi/features/mother/home/presentation/pages/notification_page.dart';
@@ -126,6 +127,7 @@ enum AppRoutes {
   shoppingList,
   savedRecipe,
   recipeDetail,
+  checkout,
   notification,
   editProfile,
   changePassword,
@@ -317,7 +319,7 @@ class AppRouter {
                   child: const HomeMotherPage(),
                 ),
                 routes: [
-                  // ── Fitur: Notifikasi ─────────────────────────────────────────────────
+                  // ── Fitur: Notifikasi
                   GoRoute(
                     path: 'notification',
                     name: AppRoutes.notification.name,
@@ -325,7 +327,7 @@ class AppRouter {
                     builder: (context, state) => const NotificationPage(),
                   ),
 
-                  // ── Fitur: Tumbuh (Growth) ─────────────────────────────────────────────
+                  // ── Fitur: Tumbuh (Growth)
                   GoRoute(
                     path: 'growth',
                     name: AppRoutes.growth.name,
@@ -358,7 +360,7 @@ class AppRouter {
                     ],
                   ),
 
-                  // ── Fitur: Kembang (Development) ──────────────────────────────────────
+                  // ── Fitur: Kembang (Development)
                   GoRoute(
                     path: 'development',
                     name: AppRoutes.development.name,
@@ -446,7 +448,7 @@ class AppRouter {
                     ],
                   ),
 
-                  // ── Fitur: Gizi (Nutrition) ──────────────────────────────────────────
+                  // ── Fitur: Gizi (Nutrition)
                   GoRoute(
                     path: 'nutrition',
                     name: AppRoutes.nutrition.name,
@@ -517,6 +519,25 @@ class AppRouter {
                           final recipeId = state.extra as String?;
                           return RecipeDetailPage(recipeId: recipeId);
                         },
+                        routes: [
+                          GoRoute(
+                            path: 'checkout',
+                            name: AppRoutes.checkout.name,
+                            parentNavigatorKey: _rootNavigatorKey,
+                            builder: (context, state) {
+                              final extra = state.extra;
+                              final arguments = extra is CheckoutPageArguments
+                                  ? extra
+                                  : CheckoutPageArguments(
+                                      menuName: extra as String? ?? 'Ayam Bumbu Kuning',
+                                    );
+                              return CheckoutPage(
+                                menuName: arguments.menuName,
+                                imageUrl: arguments.imageUrl,
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),

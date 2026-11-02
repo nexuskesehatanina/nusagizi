@@ -49,5 +49,10 @@
 	<string>Dipakai untuk scan QR connect anak</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Dipakai untuk ambil QR connect dari galeri</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>https</string>
+	</array>
 </dict>
 </plist>

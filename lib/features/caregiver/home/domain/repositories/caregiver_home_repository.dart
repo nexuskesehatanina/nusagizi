@@ -4,7 +4,7 @@ import 'package:nusagizi/features/caregiver/home/domain/entities/child_preview_e
 import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_today_menu_entity.dart';
 import 'package:nusagizi/features/mother/home/domain/entities/child_header_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_detail_entity.dart';
-import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_shopping_item_entity.dart';
+import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_daily_shop_group_entity.dart';
 import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_swap_ingredient_request_entity.dart';
 
 abstract class CaregiverHomeRepository {
@@ -21,8 +21,8 @@ abstract class CaregiverHomeRepository {
     double portionsConsumed,
     DateTime date,
   );
-  Future<Either<Failure, List<CaregiverShoppingItemEntity>>>
-  getCaregiverDailyShop(String childId, DateTime date);
+  Future<Either<Failure, List<CaregiverDailyShopGroupEntity>>>
+  getCaregiverDailyShop(DateTime date);
   Future<Either<Failure, void>> swapCaregiverIngredient(
     List<CaregiverSwapIngredientRequestEntity> requests,
   );

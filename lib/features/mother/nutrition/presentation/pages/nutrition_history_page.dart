@@ -229,11 +229,13 @@ class _NutritionHistoryPageState extends State<NutritionHistoryPage> {
                           intakeSubLabel = "$snackCount Snack";
                         }
 
+                        final displayDate =
+                            report.reportDate ?? report.createdAt;
                         final record = NutritionHistoryRecordEntity(
                           dateStr: DateFormat(
                             'dd MMM yyyy',
                             'id_ID',
-                          ).format(report.createdAt),
+                          ).format(displayDate),
                           status: report.status,
                           intakeLabel: "Total Asupan",
                           intakeSubLabel: intakeSubLabel,

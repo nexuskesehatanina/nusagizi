@@ -2,17 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nusagizi/core/widgets/headers/header_basic.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nusagizi/core/widgets/calendar/custom_date_picker_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:nusagizi/core/di/service_locator.dart';
 import 'package:nusagizi/features/mother/home/domain/entities/child_header_entity.dart';
 import 'package:nusagizi/features/mother/home/presentation/cubit/children_cache_cubit.dart';
 import 'package:nusagizi/features/mother/note/data/models/medical_note_request_model.dart';
+import 'package:nusagizi/features/mother/note/domain/entities/food_ingredient_entity.dart';
 import 'package:nusagizi/features/mother/note/domain/entities/medical_note_detail_entity.dart';
+import 'package:nusagizi/features/mother/note/domain/entities/priority_item_entity.dart';
 import 'package:nusagizi/features/mother/note/presentation/cubit/add_edit_note_cubit.dart';
 import 'package:nusagizi/features/mother/note/presentation/cubit/add_edit_note_state.dart';
-import 'package:nusagizi/core/utils/number_extension.dart';
+import 'package:nusagizi/features/mother/note/presentation/cubit/medical_notes_form_cubit.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/section1_child_profile.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/section2_basic_targets.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/section3_ingredients.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/section4_restrictions.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/section5_clinical_settings.dart';
 
 class AddOrEditNotePage extends StatefulWidget {
   final MedicalNoteDetailEntity? noteToEdit;
@@ -24,28 +30,24 @@ class AddOrEditNotePage extends StatefulWidget {
 }
 
 class _AddOrEditNotePageState extends State<AddOrEditNotePage> {
+  late final MedicalNoteFormCubit _formCubit;
   ChildHeaderEntity? _selectedChild;
   List<ChildHeaderEntity> _children = [];
-  final List<String> _pantanganList = [];
-  final List<String> _alergenList = [];
-
-  final TextEditingController _doctorNameCtrl = TextEditingController();
-  final TextEditingController _clinicNameCtrl = TextEditingController();
-  final TextEditingController _recommendationCtrl = TextEditingController();
-  final TextEditingController _pantanganCtrl = TextEditingController();
-  final TextEditingController _alergenCtrl = TextEditingController();
-
-  double _calories = 0.0, _protein = 0.0, _fat = 0.0, _carbs = 0.0;
-
-  DateTime? _validDate;
 
   @override
   void initState() {
     super.initState();
+    _formCubit = MedicalNoteFormCubit();
     _loadChildren();
     if (widget.noteToEdit != null) {
       _prefillData(widget.noteToEdit!);
     }
+  }
+
+  @override
+  void dispose() {
+    _formCubit.close();
+    super.dispose();
   }
 
   void _loadChildren() {
@@ -66,63 +68,209 @@ class _AddOrEditNotePageState extends State<AddOrEditNotePage> {
         _selectedChild = _children.first;
       }
     }
+
+    if (_selectedChild != null) {
+      _formCubit.selectChild(_selectedChild!);
+    }
   }
 
   void _prefillData(MedicalNoteDetailEntity note) {
-    _doctorNameCtrl.text = note.doctorName;
-    _clinicNameCtrl.text = note.facilityName ?? '';
-    _recommendationCtrl.text = note.recommendation;
+    double calories = 0.0;
+    double protein = 0.0;
+    double fat = 0.0;
+    double carbs = 0.0;
 
-    _validDate = note.validDate;
-
-    for (var target in note.dailyNutritionTargets) {
-      switch (target.nutrient.toLowerCase()) {
+    for (final target in note.dailyNutritionTargets) {
+      final value = target.quantity.toDouble();
+      switch (target.nutrient.trim()) {
         case 'calorie':
-          _calories = target.quantity.toDouble();
+          calories = value;
+          break;
         case 'protein':
-          _protein = target.quantity.toDouble();
+          protein = value;
+          break;
         case 'fat':
-          _fat = target.quantity.toDouble();
+          fat = value;
+          break;
         case 'carbohydrate':
-          _carbs = target.quantity.toDouble();
+          carbs = value;
+          break;
       }
     }
 
-    for (var rest in note.medicalRestrictions) {
-      switch (rest.type.toLowerCase()) {
-        case 'prohibition':
-          _pantanganList.add(rest.restrictionName);
-        case 'allergy':
-          _alergenList.add(rest.restrictionName);
-      }
+    PriorityItemEntity toPriorityItem(FoodIngredientEntity item) =>
+        PriorityItemEntity(
+          id: item.id,
+          name: item.name,
+          quantity: int.tryParse(item.frequency) ?? 0,
+        );
+
+    _formCubit.prefillData(
+      selectedChild: _selectedChild,
+      doctorName: note.doctorName,
+      strNumber: note.strNumber,
+      periodStart: note.periodStart,
+      periodEnd: note.periodEnd,
+      calories: calories,
+      protein: protein,
+      fat: fat,
+      carbs: carbs,
+      textures: note.textures,
+      priorityIngredients:
+          note.priorityIngredients?.map(toPriorityItem).toList() ?? [],
+      priorityCookingMethods:
+          note.priorityCookingMethods?.map(toPriorityItem).toList() ?? [],
+      prohibitions: note.prohibitions,
+      spices: note.spices,
+      cookingMethods: note.cookingMethods,
+      sugarLimit: note.sugarLimit,
+      saltLimit: note.saltLimit,
+      fluidLimit: note.fluidLimit,
+      interventionGoal: note.interventionGoal,
+      evaluationDate: note.evaluationDate,
+      evaluationTarget: note.evaluationTarget,
+    );
+  }
+
+  void _submitForm(BuildContext ctx) {
+    final formState = _formCubit.state;
+
+    // Validation
+    if (formState.selectedChild == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Pilih Anak wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
     }
-  }
-
-  @override
-  void dispose() {
-    _doctorNameCtrl.dispose();
-    _clinicNameCtrl.dispose();
-    _recommendationCtrl.dispose();
-    _pantanganCtrl.dispose();
-    _alergenCtrl.dispose();
-    super.dispose();
-  }
-
-  void _addPantangan() {
-    if (_pantanganCtrl.text.trim().isNotEmpty) {
-      setState(() {
-        _pantanganList.add(_pantanganCtrl.text.trim());
-        _pantanganCtrl.clear();
-      });
+    if (formState.doctorName.trim().isEmpty) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Nama Dokter wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
     }
-  }
+    if (formState.strNumber.trim().isEmpty) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Nomor STR wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.periodStart == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Tanggal Mulai wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.periodEnd == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Tanggal Selesai wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.textures.isEmpty) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Tekstur makanan wajib diisi (minimal 1)'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.interventionGoal.trim().isEmpty) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Tujuan Intervensi wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.evaluationDate == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Tanggal Evaluasi wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (formState.evaluationTarget.trim().isEmpty) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Target Evaluasi wajib diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-  void _addAlergen() {
-    if (_alergenCtrl.text.trim().isNotEmpty) {
-      setState(() {
-        _alergenList.add(_alergenCtrl.text.trim());
-        _alergenCtrl.clear();
-      });
+    // Construct payload
+    final payload = MedicalNoteRequestModel(
+      childId: formState.selectedChild!.id,
+      doctorName: formState.doctorName.trim(),
+      strNumber: formState.strNumber.trim(),
+      periodStart: DateFormat('dd-MM-yyyy').format(formState.periodStart!),
+      periodEnd: DateFormat('dd-MM-yyyy').format(formState.periodEnd!),
+      textures: formState.textures,
+      interventionGoal: formState.interventionGoal,
+      evaluationDate: DateFormat(
+        'dd-MM-yyyy',
+      ).format(formState.evaluationDate!),
+      evaluationTarget: formState.evaluationTarget.trim(),
+      dailyNutritionTargets: [
+        {'nutrient': 'calorie', 'quantity': formState.calories},
+        {'nutrient': 'protein', 'quantity': formState.protein},
+        {'nutrient': 'fat', 'quantity': formState.fat},
+        {'nutrient': 'carbohydrate', 'quantity': formState.carbs},
+      ],
+      priorityIngredients: formState.priorityIngredients.isNotEmpty
+          ? formState.priorityIngredients
+                .map(
+                  (item) => {'item_name': item.name, 'quantity': item.quantity},
+                )
+                .toList()
+          : null,
+      priorityCookingMethods: formState.priorityCookingMethods.isNotEmpty
+          ? formState.priorityCookingMethods
+                .map(
+                  (item) => {'item_name': item.name, 'quantity': item.quantity},
+                )
+                .toList()
+          : null,
+      prohibitions: formState.prohibitions.isNotEmpty
+          ? formState.prohibitions
+          : null,
+      spices: formState.spices.isNotEmpty ? formState.spices : null,
+      cookingMethods: formState.cookingMethods.isNotEmpty
+          ? formState.cookingMethods
+          : null,
+      sugarLimit: formState.sugarLimit,
+      saltLimit: formState.saltLimit,
+      fluidLimit: formState.fluidLimit,
+    );
+
+    // Submit
+    if (widget.noteToEdit != null) {
+      ctx.read<AddEditMedicalNoteCubit>().editMedicalNote(
+        widget.noteToEdit!.id,
+        payload,
+      );
+    } else {
+      ctx.read<AddEditMedicalNoteCubit>().addMedicalNote(payload);
     }
   }
 
@@ -173,6 +321,7 @@ class _AddOrEditNotePageState extends State<AddOrEditNotePage> {
                         setState(() {
                           _selectedChild = child;
                         });
+                        _formCubit.selectChild(child);
                         context.pop();
                       },
                       child: Container(
@@ -313,897 +462,116 @@ class _AddOrEditNotePageState extends State<AddOrEditNotePage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AddEditMedicalNoteCubit, AddEditMedicalNoteState>(
-      listener: (context, state) {
-        if (state is AddEditMedicalNoteError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
-          );
-        } else if (state is AddEditMedicalNoteSuccess) {
-          _showSuccessDialog();
-        }
-      },
-      builder: (context, state) {
-        return Stack(
-          children: [
-            Scaffold(
-              backgroundColor: const Color(0xFFF9FAFB),
-              appBar: const HeaderBasic(
-                backgroundColor: Colors.white,
-                title: 'Tambah Catatan',
+    return BlocProvider.value(
+      value: _formCubit,
+      child: BlocConsumer<AddEditMedicalNoteCubit, AddEditMedicalNoteState>(
+        listener: (context, state) {
+          if (state is AddEditMedicalNoteError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red,
               ),
-              body: SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.all(20.w),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Pilih Anak
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionTitle(
-                                    'Pilih Anak',
-                                    isRequired: true,
-                                  ),
-                                  SizedBox(height: 12.h),
-                                  InkWell(
-                                    onTap: _showChildPicker,
-                                    child: Container(
-                                      width: double.infinity,
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16.w,
-                                        vertical: 14.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(
-                                          8.r,
-                                        ),
-                                        border: Border.all(
-                                          color: const Color(0xFFE0E0E0),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            _selectedChild?.name ??
-                                                'Pilih Anak',
-                                            style: TextStyle(
-                                              fontFamily: 'PlusJakartaSans',
-                                              color: _selectedChild == null
-                                                  ? Colors.grey
-                                                  : Colors.black87,
-                                              fontSize: 14.sp,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          Icon(
-                                            Icons.keyboard_arrow_down,
-                                            color: Colors.grey,
-                                            size: 20.sp,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    'Pilih profil anak untuk lanjut mengisi',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
+            );
+          } else if (state is AddEditMedicalNoteSuccess) {
+            _showSuccessDialog();
+          }
+        },
+        builder: (context, state) {
+          final isLoading = state is AddEditMedicalNoteLoading;
 
-                            // Identitas Dokter
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Identitas Dokter',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  _buildSectionTitle(
-                                    'Nama Dokter',
-                                    isRequired: true,
-                                    size: 12,
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  _buildTextField(
-                                    _doctorNameCtrl,
-                                    'Contoh: dr. Sarah Wijaya',
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  _buildSectionTitle(
-                                    'Tempat Praktik',
-                                    isRequired: false,
-                                    size: 12,
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  _buildTextField(
-                                    _clinicNameCtrl,
-                                    'Contoh: RSIA Hermina',
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-
-                            // Rekomendasi Medis
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionTitle(
-                                    'Rekomendasi Medis',
-                                    isRequired: true,
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    'Tuliskan saran pola makan dari dokter',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.h),
-                                  _buildTextField(
-                                    _recommendationCtrl,
-                                    'Contoh: Berikan makanan bertekstur lembut...',
-                                    maxLines: 4,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-
-                            // Target Gizi Harian
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Target Gizi Harian',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    'Isi jika dokter menyebutkan angkanya',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  GridView.count(
-                                    crossAxisCount: 2,
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                    childAspectRatio: 0.9,
-                                    children: [
-                                      _buildNutritionStepper(
-                                        title: 'Kalori',
-                                        unit: 'kkal/hari',
-                                        icon: Icons.local_fire_department,
-                                        color: Colors.red,
-                                        value: _calories,
-                                        onDecrement: () => setState(
-                                          () => _calories = _calories > 0
-                                              ? _calories - 10.0
-                                              : 0.0,
-                                        ),
-                                        onIncrement: () =>
-                                            setState(() => _calories += 10.0),
-                                      ),
-                                      _buildNutritionStepper(
-                                        title: 'Protein',
-                                        unit: 'g/hari',
-                                        icon: Icons.egg_alt,
-                                        color: Colors.orange,
-                                        value: _protein,
-                                        onDecrement: () => setState(
-                                          () => _protein = _protein > 0
-                                              ? _protein - 1
-                                              : 0,
-                                        ),
-                                        onIncrement: () =>
-                                            setState(() => _protein += 1),
-                                      ),
-                                      _buildNutritionStepper(
-                                        title: 'Lemak',
-                                        unit: 'g/hari',
-                                        icon: Icons.water_drop,
-                                        color: Colors.green,
-                                        value: _fat,
-                                        onDecrement: () => setState(
-                                          () => _fat = _fat > 0 ? _fat - 1 : 0,
-                                        ),
-                                        onIncrement: () =>
-                                            setState(() => _fat += 1),
-                                      ),
-                                      _buildNutritionStepper(
-                                        title: 'Karbohidrat',
-                                        unit: 'g/hari',
-                                        icon: Icons.grass,
-                                        color: Colors.blue,
-                                        value: _carbs,
-                                        onDecrement: () => setState(
-                                          () => _carbs = _carbs > 0
-                                              ? _carbs - 1
-                                              : 0,
-                                        ),
-                                        onIncrement: () =>
-                                            setState(() => _carbs += 1),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-
-                            // Pantangan & Alergen
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Pantangan & Alergen',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 16.h),
-
-                                  // Pantangan
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.cancel,
-                                        color: Colors.red,
-                                        size: 16.sp,
-                                      ),
-                                      SizedBox(width: 6.w),
-                                      RichText(
-                                        text: TextSpan(
-                                          children: [
-                                            TextSpan(
-                                              text: 'Pantangan,',
-                                              style: TextStyle(
-                                                fontFamily: 'PlusJakartaSans',
-                                                color: Colors.red,
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            WidgetSpan(
-                                              child: SizedBox(width: 4.w),
-                                            ),
-                                            TextSpan(
-                                              text: 'hindari makanan ini',
-                                              style: TextStyle(
-                                                fontFamily: 'PlusJakartaSans',
-                                                color: Colors.grey,
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 10.h),
-                                  if (_pantanganList.isNotEmpty) ...[
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: _pantanganList
-                                          .map(
-                                            (e) => Chip(
-                                              label: Text(
-                                                e,
-                                                style: TextStyle(
-                                                  fontFamily: 'PlusJakartaSans',
-                                                  color: Colors.red,
-                                                  fontSize: 12.sp,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
-                                              backgroundColor:
-                                                  Colors.red.shade50,
-                                              deleteIcon: Icon(
-                                                Icons.close,
-                                                size: 16.sp,
-                                                color: Colors.red,
-                                              ),
-                                              onDeleted: () {
-                                                setState(() {
-                                                  _pantanganList.remove(e);
-                                                });
-                                              },
-                                              side: BorderSide(
-                                                color: Colors.red.shade100,
-                                              ),
-                                              padding: EdgeInsets.zero,
-                                            ),
-                                          )
-                                          .toList(),
-                                    ),
-                                    SizedBox(height: 10.h),
-                                  ],
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          _pantanganCtrl,
-                                          'Contoh: Makanan pedas',
-                                        ),
-                                      ),
-                                      SizedBox(width: 8.w),
-                                      InkWell(
-                                        onTap: _addPantangan,
-                                        child: Container(
-                                          width: 48.w,
-                                          height: 48.w,
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey.shade100,
-                                            borderRadius: BorderRadius.circular(
-                                              8.r,
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.grey.shade300,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.add,
-                                            color: Colors.grey,
-                                            size: 24.sp,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    'Ketik lalu tekan + untuk menambah',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                  SizedBox(height: 16.h),
-
-                                  // Alergen
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.info,
-                                        color: Colors.orange,
-                                        size: 16.sp,
-                                      ),
-                                      SizedBox(width: 6.w),
-                                      RichText(
-                                        text: TextSpan(
-                                          children: [
-                                            TextSpan(
-                                              text: 'Alergen,',
-                                              style: TextStyle(
-                                                fontFamily: 'PlusJakartaSans',
-                                                color: Colors.orange,
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            WidgetSpan(
-                                              child: SizedBox(width: 4.w),
-                                            ),
-                                            TextSpan(
-                                              text:
-                                                  'perhatikan reaksi tubuh anak',
-                                              style: TextStyle(
-                                                fontFamily: 'PlusJakartaSans',
-                                                color: Colors.grey,
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  if (_alergenList.isNotEmpty) ...[
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: _alergenList
-                                          .map(
-                                            (e) => Chip(
-                                              label: Text(
-                                                e,
-                                                style: TextStyle(
-                                                  fontFamily: 'PlusJakartaSans',
-                                                  color: Colors.orange,
-                                                  fontSize: 12.sp,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
-                                              backgroundColor:
-                                                  Colors.orange.shade50,
-                                              deleteIcon: Icon(
-                                                Icons.close,
-                                                size: 16.sp,
-                                                color: Colors.orange,
-                                              ),
-                                              onDeleted: () {
-                                                setState(() {
-                                                  _alergenList.remove(e);
-                                                });
-                                              },
-                                              side: BorderSide(
-                                                color: Colors.orange.shade100,
-                                              ),
-                                              padding: EdgeInsets.zero,
-                                            ),
-                                          )
-                                          .toList(),
-                                    ),
-                                    SizedBox(height: 8.h),
-                                  ],
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          _alergenCtrl,
-                                          'Contoh: Kacang tanah',
-                                        ),
-                                      ),
-                                      SizedBox(width: 8.w),
-                                      InkWell(
-                                        onTap: _addAlergen,
-                                        child: Container(
-                                          width: 48,
-                                          height: 48,
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey.shade100,
-                                            borderRadius: BorderRadius.circular(
-                                              8.r,
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.grey.shade300,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.add,
-                                            color: Colors.grey,
-                                            size: 24.sp,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    'Ketik lalu tekan + untuk menambah',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-
-                            // Waktu Berlaku
-                            _buildSectionCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionTitle(
-                                    'Waktu Berlaku',
-                                    isRequired: true,
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    'Catatan ini berlaku hingga',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: Colors.grey,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.h),
-                                  CustomDatePickerField(
-                                    initialDate: _validDate,
-                                    hint: 'dd/mm/yyyy',
-                                    onDateSelected: (date) {
-                                      setState(() {
-                                        _validDate = date;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-                      decoration: const BoxDecoration(color: Colors.white),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: state is AddEditMedicalNoteLoading
-                              ? null
-                              : () {
-                                  if (_selectedChild == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'field Pilih Anak wajib diisi',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  if (_doctorNameCtrl.text.trim().isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'field Nama Dokter wajib diisi',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  if (_recommendationCtrl.text.trim().isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'field Rekomendasi Medis wajib diisi',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  if (_validDate == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'field Waktu Berlaku wajib diisi',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-
-                                  final payload = MedicalNoteRequestModel(
-                                    childId: widget.noteToEdit == null
-                                        ? _selectedChild!.id
-                                        : null,
-                                    doctorName: _doctorNameCtrl.text.trim(),
-                                    facilityName:
-                                        _clinicNameCtrl.text.trim().isNotEmpty
-                                        ? _clinicNameCtrl.text.trim()
-                                        : null,
-                                    recommendation: _recommendationCtrl.text
-                                        .trim(),
-                                    dailyNutritionTargets: [
-                                      {
-                                        'nutrient': 'calorie',
-                                        'quantity': _calories,
-                                      },
-                                      {
-                                        'nutrient': 'protein',
-                                        'quantity': _protein,
-                                      },
-                                      {'nutrient': 'fat', 'quantity': _fat},
-                                      {
-                                        'nutrient': 'carbohydrate',
-                                        'quantity': _carbs,
-                                      },
-                                    ],
-                                    prohibitions: _pantanganList,
-                                    allergies: _alergenList,
-                                    validUntil: DateFormat(
-                                      'dd-MM-yyyy',
-                                    ).format(_validDate!),
-                                  );
-
-                                  if (widget.noteToEdit != null) {
-                                    context
-                                        .read<AddEditMedicalNoteCubit>()
-                                        .editMedicalNote(
-                                          widget.noteToEdit!.id,
-                                          payload,
-                                        );
-                                  } else {
-                                    context
-                                        .read<AddEditMedicalNoteCubit>()
-                                        .addMedicalNote(payload);
-                                  }
-                                },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00A735),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: state is AddEditMedicalNoteLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    color: Color(0xFF00A735),
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  "Simpan Catatan",
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 15.sp,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
+          return Stack(
+            children: [
+              Scaffold(
+                backgroundColor: const Color(0xFFFAFAFA),
+                appBar: const HeaderBasic(
+                  backgroundColor: Colors.white,
+                  title: 'Tambah Catatan',
                 ),
-              ),
-            ),
-            if (state is AddEditMedicalNoteLoading)
-              Positioned.fill(
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  child: const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF00A735)),
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.all(22.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Section1ChildProfile(
+                                selectedChild: _selectedChild,
+                                onChildPickerTap: _showChildPicker,
+                              ),
+                              SizedBox(height: 16.h),
+                              const Section2BasicTargets(),
+                              SizedBox(height: 16.h),
+                              const Section3Ingredients(),
+                              SizedBox(height: 16.h),
+                              const Section4Restrictions(),
+                              SizedBox(height: 16.h),
+                              const Section5ClinicalSettings(),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _buildBottomActionBar(isLoading),
+                    ],
                   ),
                 ),
               ),
-          ],
-        );
-      },
+              if (isLoading)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF00A735),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildSectionCard({required Widget child}) {
+  Widget _buildBottomActionBar(bool isLoading) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildSectionTitle(
-    String title, {
-    bool isRequired = false,
-    double size = 14,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: size,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        if (isRequired)
-          Text(
-            'Wajib',
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: Colors.red,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildTextField(
-    TextEditingController? ctrl,
-    String hint, {
-    int maxLines = 1,
-    bool readOnly = false,
-    VoidCallback? onTap,
-    Widget? suffixIcon,
-  }) {
-    return TextField(
-      controller: ctrl,
-      maxLines: maxLines,
-      readOnly: readOnly,
-      onTap: onTap,
-      style: const TextStyle(
-        fontFamily: 'PlusJakartaSans',
-        fontWeight: FontWeight.w500,
-      ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          color: (readOnly && ctrl == null && hint != 'dd/mm/yyyy')
-              ? Colors.black87
-              : Colors.grey,
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w500,
-        ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8.r),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8.r),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8.r),
-          borderSide: const BorderSide(color: Color(0xFF00A735)),
-        ),
-        suffixIcon: suffixIcon,
-      ),
-    );
-  }
-
-  Widget _buildNutritionStepper({
-    required String title,
-    required String unit,
-    required IconData icon,
-    required Color color,
-    required num value,
-    required VoidCallback onDecrement,
-    required VoidCallback onIncrement,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.grey.shade100),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: EdgeInsets.all(6.w),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 24.sp),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 12.sp,
-              color: Colors.black87,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          SizedBox(height: 16.h),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+      padding: EdgeInsets.fromLTRB(22.w, 16.h, 22.w, 40.h),
+      decoration: const BoxDecoration(color: Color(0xFFFFFFFA)),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: ElevatedButton(
+          onPressed: isLoading ? null : () => _submitForm(context),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF00A735),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8.r),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                InkWell(
-                  onTap: onDecrement,
-                  child: Padding(
-                    padding: EdgeInsets.all(4.0.w),
-                    child: Icon(
-                      Icons.remove,
-                      size: 20.sp,
-                      color: Colors.grey.shade600,
-                    ),
+            elevation: 0,
+          ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
                   ),
-                ),
-                Text(
-                  value is double ? value.toMacroFormat() : value.toString(),
+                )
+              : Text(
+                  "Simpan Catatan",
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
+                    fontSize: 14.sp,
                   ),
                 ),
-                InkWell(
-                  onTap: onIncrement,
-                  child: Container(
-                    padding: EdgeInsets.all(4.0.w),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.horizontal(
-                        right: Radius.circular(8.r),
-                      ),
-                    ),
-                    child: Icon(Icons.add, size: 20.sp, color: color),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            unit,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 12.sp,
-              color: Colors.grey,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

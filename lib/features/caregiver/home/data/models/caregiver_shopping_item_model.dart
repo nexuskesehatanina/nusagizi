@@ -14,7 +14,10 @@ class CaregiverShoppingItemModel extends CaregiverShoppingItemEntity {
     super.isChecked = false,
   });
 
-  factory CaregiverShoppingItemModel.fromJson(Map<String, dynamic> json) {
+  factory CaregiverShoppingItemModel.fromJson(
+    Map<String, dynamic> json, {
+    String defaultChildName = '',
+  }) {
     final substitutesJson = json['substitutes'] as List<dynamic>? ?? [];
     final substitutes = substitutesJson
         .map<CaregiverSubstituteItemEntity>(
@@ -23,13 +26,18 @@ class CaregiverShoppingItemModel extends CaregiverShoppingItemEntity {
         )
         .toList();
 
+    final rawChildName = json['child_name'] as String?;
+    final childName = (rawChildName != null && rawChildName.trim().isNotEmpty)
+        ? rawChildName.trim()
+        : defaultChildName;
+
     return CaregiverShoppingItemModel(
       name: json['name'] as String? ?? '',
       unit: json['unit'] as String? ?? '',
       priority: (json['priority'] as num?)?.toInt() ?? 1,
       slot: json['slot'] as String? ?? '',
       recipeId: json['recipe_id'] as String? ?? '',
-      childName: json['child_name'] as String? ?? '',
+      childName: childName,
       substitutes: substitutes,
     );
   }

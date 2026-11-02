@@ -41,7 +41,6 @@ class AuthCubit extends Cubit<AuthState> {
   void onChange(Change<AuthState> change) {
     super.onChange(change);
     final next = change.nextState;
-
     if (next is AuthAuthenticated) {
       OneSignalService().login(next.user.id);
     } else if (next is AuthUnauthenticated) {

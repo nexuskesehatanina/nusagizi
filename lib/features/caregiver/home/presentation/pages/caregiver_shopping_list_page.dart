@@ -39,8 +39,7 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
   @override
   void initState() {
     super.initState();
-    _cubit = sl<CaregiverShoppingListCubit>()
-      ..fetchCaregiverDailyShop(widget.childId);
+    _cubit = sl<CaregiverShoppingListCubit>()..fetchCaregiverDailyShop();
   }
 
   @override
@@ -58,15 +57,20 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
     final Map<String, List<CaregiverShoppingItemEntity>> grouped = {};
     for (final item in items) {
       final key = item.name.trim().toLowerCase();
-      grouped.putIfAbsent(key, () => []).add(item);
+      (grouped[key] ??= []).add(item);
     }
 
     return grouped.entries.map((entry) {
       final groupItems = entry.value;
+      final uniqueChildren = groupItems
+          .map((i) => i.childName.trim())
+          .where((name) => name.isNotEmpty)
+          .toSet();
+
       return DisplayGroup(
         name: groupItems.first.name,
         slot: groupItems.first.slot,
-        isExpandable: groupItems.length > 1,
+        isExpandable: uniqueChildren.length > 1,
         items: groupItems,
       );
     }).toList();
@@ -83,7 +87,20 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
           title: "Daftar Belanja Hari Ini",
           subtitle: "Belanja untuk anak ini",
         ),
-        body: BlocBuilder<CaregiverShoppingListCubit, CaregiverShoppingListState>(
+        body: BlocConsumer<CaregiverShoppingListCubit, CaregiverShoppingListState>(
+          listenWhen: (previous, current) =>
+              current is CaregiverShoppingListLoaded &&
+              current.swapErrorMessage != null &&
+              (previous is! CaregiverShoppingListLoaded ||
+                  previous.swapErrorMessage != current.swapErrorMessage),
+          listener: (context, state) {
+            if (state is CaregiverShoppingListLoaded &&
+                state.swapErrorMessage != null) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.swapErrorMessage!)));
+            }
+          },
           builder: (context, state) {
             if (state is CaregiverShoppingListLoading) {
               return const Center(
@@ -94,7 +111,11 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
                 child: Text(state.message, style: TextStyle(color: Colors.red)),
               );
             } else if (state is CaregiverShoppingListLoaded) {
-              final displayGroups = _buildGroups(state.items);
+              // Flatten all items from all groups for display grouping
+              final allItems = state.groups
+                  .expand((g) => g.shoppingList)
+                  .toList();
+              final displayGroups = _buildGroups(allItems);
 
               int checkedCount = 0;
               for (var group in displayGroups) {
@@ -177,12 +198,18 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
     CaregiverShoppingListLoaded state,
   ) {
     final item = group.items.first;
+    final displayUnit = group.items.length == 1
+        ? item.unit
+        : _calculateTotalQuantity(group.items);
 
-    final bool isSwapped = item.priority > 1;
-    final bool isSharedSlot = state.items.any(
-      (i) => i.slot == item.slot && i.childName != item.childName,
+    final bool isSwapped = group.items.any((i) => i.priority > 1);
+    final bool isSharedSlot = state.groups.any(
+      (g) => g.shoppingList.any(
+        (i) => i.slot == item.slot && i.childName != item.childName,
+      ),
     );
-    final bool showSubtitle = isSwapped || isSharedSlot;
+    final bool showSubtitle =
+        (isSwapped || isSharedSlot) && item.childName.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -225,7 +252,7 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
             SizedBox(width: 8.w),
             Flexible(
               child: Text(
-                item.unit,
+                displayUnit,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -236,9 +263,9 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
                 ),
               ),
             ),
-            if (item.substitutes.isNotEmpty) ...[
+            if (group.items.any((i) => i.substitutes.isNotEmpty)) ...[
               SizedBox(width: 12.w),
-              _buildTukarButton(context, [item], state.swapLoadingMap),
+              _buildTukarButton(context, group.items, state.swapLoadingMap),
             ],
           ],
         ),
@@ -304,7 +331,11 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
     DisplayGroup group,
     CaregiverShoppingListLoaded state,
   ) {
-    final uniqueChildren = group.items.map((i) => i.childName).toSet().toList();
+    final uniqueChildren = group.items
+        .map((i) => i.childName.trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -368,7 +399,10 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
             final Map<String, List<CaregiverShoppingItemEntity>> childGroups =
                 {};
             for (var item in group.items) {
-              childGroups.putIfAbsent(item.childName, () => []).add(item);
+              final childName = item.childName.trim();
+              if (childName.isNotEmpty) {
+                (childGroups[childName] ??= []).add(item);
+              }
             }
 
             return childGroups.entries.map((entry) {
@@ -499,11 +533,25 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
                     childName: firstItem.childName,
                     options: displaySubs,
                     onSwapConfirmed: (selectedSubstituteName) {
-                      _cubit.swapIngredient(
-                        childItems,
-                        selectedSubstituteName,
-                        widget.childId,
-                      );
+                      // Find the reportId from the group that contains this item
+                      final currentState = _cubit.state;
+                      if (currentState is CaregiverShoppingListLoaded) {
+                        for (final group in currentState.groups) {
+                          if (group.shoppingList.any(
+                            (i) =>
+                                i.recipeId == firstItem.recipeId &&
+                                i.slot == firstItem.slot &&
+                                i.childName == firstItem.childName,
+                          )) {
+                            _cubit.swapIngredient(
+                              group.reportId,
+                              childItems,
+                              selectedSubstituteName,
+                            );
+                            break;
+                          }
+                        }
+                      }
                     },
                   );
                 },

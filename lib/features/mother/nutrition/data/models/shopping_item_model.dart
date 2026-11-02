@@ -14,7 +14,10 @@ class ShoppingItemModel extends ShoppingItemEntity {
     super.isChecked = false,
   });
 
-  factory ShoppingItemModel.fromJson(Map<String, dynamic> json) {
+  factory ShoppingItemModel.fromJson(
+    Map<String, dynamic> json, {
+    String defaultChildName = '',
+  }) {
     final substitutesJson = json['substitutes'] as List<dynamic>? ?? [];
     final substitutes = substitutesJson
         .map<SubstituteItemEntity>(
@@ -22,13 +25,18 @@ class ShoppingItemModel extends ShoppingItemEntity {
         )
         .toList();
 
+    final rawChildName = json['child_name'] as String?;
+    final childName = (rawChildName != null && rawChildName.trim().isNotEmpty)
+        ? rawChildName.trim()
+        : defaultChildName;
+
     return ShoppingItemModel(
       name: json['name'] as String? ?? '',
       unit: json['unit'] as String? ?? '',
       priority: (json['priority'] as num?)?.toInt() ?? 1,
       slot: json['slot'] as String? ?? '',
       recipeId: json['recipe_id'] as String? ?? '',
-      childName: json['child_name'] as String? ?? '',
+      childName: childName,
       substitutes: substitutes,
     );
   }

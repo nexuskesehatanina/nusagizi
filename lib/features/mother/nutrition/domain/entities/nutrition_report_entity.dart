@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class NutritionReportEntity extends Equatable {
   final String id;
   final DateTime createdAt;
+  final DateTime? reportDate;
   final double calories;
   final String status;
   final double protein;
@@ -13,6 +14,7 @@ class NutritionReportEntity extends Equatable {
   const NutritionReportEntity({
     required this.id,
     required this.createdAt,
+    this.reportDate,
     required this.calories,
     required this.status,
     required this.protein,
@@ -25,6 +27,7 @@ class NutritionReportEntity extends Equatable {
   List<Object?> get props => [
     id,
     createdAt,
+    reportDate,
     calories,
     status,
     protein,

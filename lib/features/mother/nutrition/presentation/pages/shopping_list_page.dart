@@ -57,15 +57,20 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     final Map<String, List<ShoppingItemEntity>> grouped = {};
     for (final item in items) {
       final key = item.name.trim().toLowerCase();
-      grouped.putIfAbsent(key, () => []).add(item);
+      (grouped[key] ??= []).add(item);
     }
 
     return grouped.entries.map((entry) {
       final groupItems = entry.value;
+      final uniqueChildren = groupItems
+          .map((i) => i.childName.trim())
+          .where((name) => name.isNotEmpty)
+          .toSet();
+
       return DisplayGroup(
         name: groupItems.first.name,
         slot: groupItems.first.slot,
-        isExpandable: groupItems.length > 1,
+        isExpandable: uniqueChildren.length > 1,
         items: groupItems,
       );
     }).toList();
@@ -82,7 +87,19 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           title: "Daftar Belanja Hari Ini",
           subtitle: "1 Agustus 2026",
         ),
-        body: BlocBuilder<ShoppingListCubit, ShoppingListState>(
+        body: BlocConsumer<ShoppingListCubit, ShoppingListState>(
+          listenWhen: (previous, current) =>
+              current is ShoppingListLoaded &&
+              current.swapErrorMessage != null &&
+              (previous is! ShoppingListLoaded ||
+                  previous.swapErrorMessage != current.swapErrorMessage),
+          listener: (context, state) {
+            if (state is ShoppingListLoaded && state.swapErrorMessage != null) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.swapErrorMessage!)));
+            }
+          },
           builder: (context, state) {
             if (state is ShoppingListLoading) {
               return const Center(
@@ -93,7 +110,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 child: Text(state.message, style: TextStyle(color: Colors.red)),
               );
             } else if (state is ShoppingListLoaded) {
-              final displayGroups = _buildGroups(state.items);
+              // Flatten all items from all groups for display grouping
+              final allItems = state.groups
+                  .expand((g) => g.shoppingList)
+                  .toList();
+              final displayGroups = _buildGroups(allItems);
 
               int checkedCount = 0;
               for (var group in displayGroups) {
@@ -176,26 +197,39 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     ShoppingListLoaded state,
   ) {
     final item = group.items.first;
+    final displayUnit = group.items.length == 1
+        ? item.unit
+        : _calculateTotalQuantity(group.items);
 
     // Show substitute if item is swapped (priority > 1) or in a shared slot
-    final bool isSwapped = item.priority > 1;
-    final bool isSharedSlot = state.items.any(
-      (i) => i.slot == item.slot && i.childName != item.childName,
+    final bool isSwapped = group.items.any((i) => i.priority > 1);
+    final bool isSharedSlot = state.groups.any(
+      (g) => g.shoppingList.any(
+        (i) => i.slot == item.slot && i.childName != item.childName,
+      ),
     );
-    final bool showSubtitle = isSwapped || isSharedSlot;
+    final bool showSubtitle =
+        (isSwapped || isSharedSlot) && item.childName.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFCFCF9),
+        color: const Color(0xFFFFFFFA),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.05),
+            blurRadius: 10,
+            offset: Offset(0, 0),
+          ),
+        ],
       ),
       child: Padding(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _buildCheckbox(group.name, state.checkedMap),
-            SizedBox(width: 12.w),
+            SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,9 +238,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                     item.name,
                     style: TextStyle(
                       fontFamily: 'PlusJakartaSans',
-                      fontSize: 16.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                      color: const Color(0xFF202020),
                     ),
                   ),
                   if (showSubtitle)
@@ -223,22 +257,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               ),
             ),
             SizedBox(width: 8.w),
-            Flexible(
-              child: Text(
-                item.unit,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey.shade600,
-                ),
+            Text(
+              displayUnit,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF6A6A6A),
               ),
             ),
-            if (item.substitutes.isNotEmpty) ...[
-              SizedBox(width: 12.w),
-              _buildTukarButton(context, [item], state.swapLoadingMap),
+            if (group.items.any((i) => i.substitutes.isNotEmpty)) ...[
+              SizedBox(width: 8.w),
+              _buildTukarButton(context, group.items, state.swapLoadingMap),
             ],
           ],
         ),
@@ -305,14 +335,25 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     DisplayGroup group,
     ShoppingListLoaded state,
   ) {
-    final uniqueChildren = group.items.map((i) => i.childName).toSet().toList();
+    final uniqueChildren = group.items
+        .map((i) => i.childName.trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList();
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFCFCF9),
+        color: const Color(0xFFFFFFFA),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.05),
+            blurRadius: 10,
+            offset: Offset(0, 0),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(
           dividerColor: Colors.transparent,
@@ -320,40 +361,41 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          tilePadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-          iconColor: Colors.grey.shade600,
-          collapsedIconColor: Colors.grey.shade600,
+          tilePadding: EdgeInsets.fromLTRB(20.w, 0, 12.w, 0),
+          iconColor: const Color(0xFF6A6A6A),
+          collapsedIconColor: const Color(0xFF6A6A6A),
+          backgroundColor: const Color(0xFFFAFAFA),
+          collapsedBackgroundColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(side: BorderSide.none),
+          collapsedShape: const RoundedRectangleBorder(side: BorderSide.none),
+          minTileHeight: 56.h,
           title: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _buildCheckbox(group.name, state.checkedMap),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      group.name,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      _calculateTotalQuantity(group.items),
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  group.name,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF202020),
+                  ),
                 ),
               ),
               SizedBox(width: 8.w),
+              Text(
+                _calculateTotalQuantity(group.items),
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF6A6A6A),
+                ),
+              ),
+              SizedBox(width: 6.w),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: uniqueChildren.map((childName) {
@@ -368,7 +410,10 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           children: () {
             final Map<String, List<ShoppingItemEntity>> childGroups = {};
             for (var item in group.items) {
-              childGroups.putIfAbsent(item.childName, () => []).add(item);
+              final childName = item.childName.trim();
+              if (childName.isNotEmpty) {
+                (childGroups[childName] ??= []).add(item);
+              }
             }
 
             return childGroups.entries.map((entry) {
@@ -382,8 +427,14 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               );
 
               return Padding(
-                padding: EdgeInsets.only(left: 24.w, right: 16.w, bottom: 12.h),
+                padding: EdgeInsets.only(
+                  left: 60.w,
+                  right: 16.w,
+                  top: 0,
+                  bottom: 14.h,
+                ),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     ChildAvatar(name: childName, size: 20),
                     SizedBox(width: 10.w),
@@ -391,9 +442,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                       _formatChildName(childName),
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF202020),
                       ),
                     ),
                     SizedBox(width: 8.w),
@@ -403,14 +454,14 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 13.sp,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.w500,
-                          color: Colors.grey.shade600,
+                          color: const Color(0xFF6A6A6A),
                         ),
                       ),
                     ),
                     if (hasSubstitutes) ...[
-                      SizedBox(width: 10.w),
+                      SizedBox(width: 8.w),
                       _buildTukarButton(
                         context,
                         childItems,
@@ -500,7 +551,25 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                     childName: firstItem.childName,
                     options: displaySubs,
                     onSwapConfirmed: (selectedSubstituteName) {
-                      _cubit.swapIngredient(childItems, selectedSubstituteName);
+                      // Find the reportId from the group that contains this item
+                      final currentState = _cubit.state;
+                      if (currentState is ShoppingListLoaded) {
+                        for (final group in currentState.groups) {
+                          if (group.shoppingList.any(
+                            (i) =>
+                                i.recipeId == firstItem.recipeId &&
+                                i.slot == firstItem.slot &&
+                                i.childName == firstItem.childName,
+                          )) {
+                            _cubit.swapIngredient(
+                              group.reportId,
+                              childItems,
+                              selectedSubstituteName,
+                            );
+                            break;
+                          }
+                        }
+                      }
                     },
                   );
                 },

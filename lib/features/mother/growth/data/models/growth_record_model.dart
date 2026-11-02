@@ -10,7 +10,7 @@ class GrowthRecordModel extends GrowthRecord {
 
   factory GrowthRecordModel.fromJson(Map<String, dynamic> json) {
     return GrowthRecordModel(
-      date: DateTime.parse(json['date']),
+      date: DateTime.parse(json['date']).toLocal(),
       weight: (json['weight'] as num).toDouble(),
       height: (json['height'] as num).toDouble(),
       headCircumference: (json['headCircumference'] as num).toDouble(),

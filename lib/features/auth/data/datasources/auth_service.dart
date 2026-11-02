@@ -2,13 +2,15 @@ import 'package:auth0_flutter/auth0_flutter.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
+import 'package:nusagizi/features/auth/data/models/user_model.dart';
 
 abstract class AuthService {
   Future<DatabaseUser> register(String email, String password, String username);
   Future<Credentials> login(String email, String password);
   Future<Credentials?> googleLogin();
   Future<void> logout();
-  Future<Credentials?> getCurrentUser();
+  Future<Credentials?> getValidCredentials();
+  Future<UserModel> getCurrentUser();
 
   // Sends an OTP code to the provided email via Auth0 Passwordless.
   Future<void> sendEmailVerificationOtp({required String email});
@@ -112,15 +114,31 @@ class AuthServiceImpl implements AuthService {
   }
 
   @override
-  Future<Credentials?> getCurrentUser() async {
+  Future<Credentials?> getValidCredentials() async {
     try {
       final hasCredentials = await auth0.credentialsManager
           .hasValidCredentials();
       if (!hasCredentials) return null;
       return await auth0.credentialsManager.credentials();
     } catch (e) {
-      debugPrint("Error in getCurrentUser: $e");
+      debugPrint('Error in getValidCredentials: $e');
       return null;
+    }
+  }
+
+  @override
+  Future<UserModel> getCurrentUser() async {
+    try {
+      final response = await dio.get('/user');
+      return UserModel.fromJson(response.data);
+    } on DioException catch (e) {
+      throw ServerException(
+        message:
+            e.response?.data?['error']?['message']?.toString() ??
+            'Gagal mengambil profil user: ${e.message}',
+      );
+    } catch (e) {
+      throw ServerException(message: 'Gagal mengambil profil user: $e');
     }
   }
 

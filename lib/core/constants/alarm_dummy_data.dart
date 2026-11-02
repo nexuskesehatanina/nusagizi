@@ -35,7 +35,7 @@ final List<Map<String, dynamic>> alarmDummyData = [
   },
   {
     'title': 'Makan Malam',
-    'time': '20.57 - 21.57',
+    'time': '18.00 - 19.00',
     'isOn': false,
     'icon': Icons.nights_stay,
     'iconColor': const Color(0xFF2196F3),

@@ -33,7 +33,7 @@ class MenuActionCubit extends Cubit<MenuActionState> {
     );
   }
 
-  Future<void> reuseRecipe({
+  Future<bool> reuseRecipe({
     required String childId,
     required String sourceRecipeId,
   }) async {
@@ -43,14 +43,16 @@ class MenuActionCubit extends Cubit<MenuActionState> {
       sourceRecipeId,
       DateTime.now(),
     );
-    result.fold(
+    return result.fold(
       (failure) {
         emit(MenuActionError(failure.message));
+        return false;
       },
       (_) {
         shoppingListCubit.clearCheckedItems();
         caregiverShoppingListCubit.clearCheckedItems();
         emit(MenuActionReuseSuccess());
+        return true;
       },
     );
   }

@@ -7,7 +7,7 @@ import 'package:nusagizi/features/mother/nutrition/domain/entities/nutrition_rep
 import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_detail_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/nutrition_today_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_entity.dart';
-import 'package:nusagizi/features/mother/nutrition/domain/entities/shopping_item_entity.dart';
+import 'package:nusagizi/features/mother/nutrition/domain/entities/daily_shop_group_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/repositories/nutrition_repository.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/swap_ingredient_request_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/swap_ingredient_request_model.dart';
@@ -123,7 +123,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
   }
 
   @override
-  Future<Either<Failure, List<ShoppingItemEntity>>> getDailyShop(
+  Future<Either<Failure, List<DailyShopGroupEntity>>> getDailyShop(
     DateTime date,
   ) async {
     try {
@@ -144,6 +144,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
       final modelRequests = requests
           .map(
             (r) => SwapIngredientRequestModel(
+              reportId: r.reportId,
               recipeId: r.recipeId,
               slot: r.slot,
               priority: r.priority,

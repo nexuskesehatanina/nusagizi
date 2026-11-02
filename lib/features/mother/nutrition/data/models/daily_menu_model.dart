@@ -11,7 +11,7 @@ class DailyMenuModel extends DailyMenuEntity {
   factory DailyMenuModel.fromJson(Map<String, dynamic> json) {
     return DailyMenuModel(
       id: json['id'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       recipes:
           (json['recipes'] as List<dynamic>?)
               ?.map((e) => RecipeModel.fromJson(e as Map<String, dynamic>))

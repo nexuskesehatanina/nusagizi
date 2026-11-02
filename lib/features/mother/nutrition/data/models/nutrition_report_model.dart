@@ -4,6 +4,7 @@ class NutritionReportModel extends NutritionReportEntity {
   const NutritionReportModel({
     required super.id,
     required super.createdAt,
+    super.reportDate,
     required super.calories,
     required super.status,
     required super.protein,
@@ -15,7 +16,10 @@ class NutritionReportModel extends NutritionReportEntity {
   factory NutritionReportModel.fromJson(Map<String, dynamic> json) {
     return NutritionReportModel(
       id: json['id'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      reportDate: json['report_date'] != null
+          ? DateTime.tryParse(json['report_date'] as String)
+          : null,
       calories: (json['calories'] as num?)?.toDouble() ?? 0.0,
       status: json['status'] as String? ?? 'Normal',
       protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
@@ -33,6 +37,7 @@ class NutritionReportModel extends NutritionReportEntity {
     return {
       'id': id,
       'created_at': createdAt.toIso8601String(),
+      'report_date': reportDate?.toIso8601String(),
       'calories': calories,
       'protein': protein,
       'fat': fat,

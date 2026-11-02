@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
 import 'package:nusagizi/core/widgets/calendar/custom_calendar_picker.dart';
 
 class CustomDatePickerField extends StatefulWidget {
@@ -9,13 +8,16 @@ class CustomDatePickerField extends StatefulWidget {
   final IconData? suffixIcon;
   final DateTime? initialDate;
   final ValueChanged<DateTime> onDateSelected;
-
+  final bool iconOnLeft;
+  final bool useFullFormat;
   const CustomDatePickerField({
     super.key,
     required this.hint,
     this.suffixIcon = Icons.calendar_today,
     this.initialDate,
     required this.onDateSelected,
+    this.iconOnLeft = false,
+    this.useFullFormat = true,
   });
 
   @override
@@ -52,39 +54,45 @@ class _CustomDatePickerFieldState extends State<CustomDatePickerField> {
   }
 
   String _formatDate(DateTime date) {
-    final List<String> days = [
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu',
-    ];
-    final List<String> months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-
-    // Fallback if weekday/month out of range (shouldn't happen with DateTime, but good practice)
-    final dayName = date.weekday >= 1 && date.weekday <= 7
-        ? days[date.weekday - 1]
-        : '';
-    final monthName = date.month >= 1 && date.month <= 12
-        ? months[date.month - 1]
-        : '';
-
-    return '$dayName, ${date.day} $monthName ${date.year}';
+    if (widget.useFullFormat) {
+      // Format: "Senin, 28 Desember 2026"
+      final List<String> days = [
+        'Senin',
+        'Selasa',
+        'Rabu',
+        'Kamis',
+        'Jumat',
+        'Sabtu',
+        'Minggu',
+      ];
+      final List<String> months = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+      final dayName = date.weekday >= 1 && date.weekday <= 7
+          ? days[date.weekday - 1]
+          : '';
+      final monthName = date.month >= 1 && date.month <= 12
+          ? months[date.month - 1]
+          : '';
+      return '$dayName, ${date.day} $monthName ${date.year}';
+    } else {
+      // Format: "28/12/2026"
+      final day = date.day.toString().padLeft(2, '0');
+      final month = date.month.toString().padLeft(2, '0');
+      final year = date.year.toString();
+      return '$day/$month/$year';
+    }
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -229,7 +237,7 @@ class _CustomDatePickerFieldState extends State<CustomDatePickerField> {
               fontWeight: FontWeight.w500,
             ),
             contentPadding: EdgeInsets.symmetric(
-              horizontal: 16.w,
+              horizontal: widget.iconOnLeft ? 10.w : 16.w,
               vertical: 14.h,
             ),
             enabledBorder: OutlineInputBorder(
@@ -240,7 +248,13 @@ class _CustomDatePickerFieldState extends State<CustomDatePickerField> {
               borderRadius: BorderRadius.circular(10.r),
               borderSide: const BorderSide(color: Color(0xFF00A735)),
             ),
-            suffixIcon: widget.suffixIcon != null
+            prefixIcon: widget.iconOnLeft && widget.suffixIcon != null
+                ? Icon(widget.suffixIcon, color: Colors.grey, size: 20.sp)
+                : null,
+            prefixIconConstraints: widget.iconOnLeft
+                ? BoxConstraints(minWidth: 44.w, minHeight: 36.w)
+                : null,
+            suffixIcon: !widget.iconOnLeft && widget.suffixIcon != null
                 ? Icon(widget.suffixIcon, color: Colors.grey, size: 20.sp)
                 : null,
           ),

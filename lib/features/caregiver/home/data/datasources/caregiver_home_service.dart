@@ -5,8 +5,9 @@ import 'package:nusagizi/features/caregiver/home/data/models/caregiver_today_men
 import 'package:nusagizi/features/mother/home/data/models/child_header_model.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/recipe_detail_model.dart';
 import 'package:nusagizi/core/utils/date_helper.dart';
-import 'package:nusagizi/features/caregiver/home/data/models/caregiver_shopping_item_model.dart';
 import 'package:nusagizi/features/caregiver/home/data/models/caregiver_swap_ingredient_request_model.dart';
+import 'package:nusagizi/features/caregiver/home/data/models/caregiver_daily_shop_group_model.dart';
+import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_daily_shop_group_entity.dart';
 
 abstract class CaregiverHomeService {
   Future<ChildPreviewModel> fetchChildPreview(String childId);
@@ -22,7 +23,9 @@ abstract class CaregiverHomeService {
     double portionsConsumed,
     String reportDate,
   );
-  Future<List<CaregiverShoppingItemModel>> getCaregiverDailyShop(DateTime date);
+  Future<List<CaregiverDailyShopGroupEntity>> getCaregiverDailyShop(
+    DateTime date,
+  );
   Future<void> swapCaregiverIngredient(
     List<CaregiverSwapIngredientRequestModel> requests,
   );
@@ -163,7 +166,7 @@ class CaregiverHomeServiceImpl implements CaregiverHomeService {
   }
 
   @override
-  Future<List<CaregiverShoppingItemModel>> getCaregiverDailyShop(
+  Future<List<CaregiverDailyShopGroupEntity>> getCaregiverDailyShop(
     DateTime date,
   ) async {
     try {
@@ -173,11 +176,11 @@ class CaregiverHomeServiceImpl implements CaregiverHomeService {
       );
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = response.data;
-        return data
+        final reports = response.data as List<dynamic>? ?? const [];
+        return reports
             .map(
-              (json) => CaregiverShoppingItemModel.fromJson(
-                json as Map<String, dynamic>,
+              (reportJson) => CaregiverDailyShopGroupModel.fromJson(
+                reportJson as Map<String, dynamic>,
               ),
             )
             .toList();
@@ -202,10 +205,26 @@ class CaregiverHomeServiceImpl implements CaregiverHomeService {
     List<CaregiverSwapIngredientRequestModel> requests,
   ) async {
     try {
-      await _dio.patch(
+      if (requests.isEmpty ||
+          requests.any(
+            (request) => request.reportId != requests.first.reportId,
+          )) {
+        throw const ServerException(
+          message: 'Bahan yang ditukar harus berasal dari laporan yang sama',
+        );
+      }
+      final response = await _dio.patch(
         '/recipes/main-ingredients/priority',
-        data: requests.map((r) => r.toJson()).toList(),
+        data: {
+          'report_id': requests.first.reportId,
+          'selections': requests
+              .map((request) => request.toSelectionJson())
+              .toList(),
+        },
       );
+      if (response.statusCode != 200) {
+        throw const ServerException(message: 'Gagal menukar prioritas bahan');
+      }
     } on DioException catch (e) {
       String message = 'Terjadi kesalahan jaringan';
       if (e.response != null && e.response?.data != null) {

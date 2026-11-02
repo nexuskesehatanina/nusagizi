@@ -1,20 +1,18 @@
 import 'package:equatable/equatable.dart';
 
 class AlarmEntity extends Equatable {
-  final int id;
+  final String mealTime;
   final String title;
-  final int hour;
-  final int minute;
+  final String time;
   final bool isActive;
 
   const AlarmEntity({
-    required this.id,
+    required this.mealTime,
     required this.title,
-    required this.hour,
-    required this.minute,
+    required this.time,
     required this.isActive,
   });
 
   @override
-  List<Object?> get props => [id, title, hour, minute, isActive];
+  List<Object?> get props => [mealTime, title, time, isActive];
 }

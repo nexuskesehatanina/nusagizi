@@ -50,7 +50,7 @@ class AppDateFormatter {
 
     // Jika bagian pertama 4 digit, asumsikan YYYY-MM-DD
     if (parts[0].length == 4) {
-      return DateTime.tryParse(raw) ?? DateTime.now();
+      return DateTime.tryParse(raw)?.toLocal() ?? DateTime.now();
     }
 
     // Selebihnya asumsikan DD-MM-YYYY

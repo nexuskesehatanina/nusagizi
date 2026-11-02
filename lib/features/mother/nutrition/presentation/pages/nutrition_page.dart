@@ -18,9 +18,7 @@ import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_actio
 import 'package:go_router/go_router.dart';
 import 'package:nusagizi/core/layout/mother_layout_scaffold.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_action_state.dart';
-import 'dart:async';
 import 'package:nusagizi/router.dart';
-import 'package:nusagizi/features/mother/nutrition/presentation/cubit/midnight_sync_cubit.dart';
 
 class NutritionPage extends StatefulWidget {
   final String? initialChildId;
@@ -32,27 +30,15 @@ class NutritionPage extends StatefulWidget {
 }
 
 class _NutritionPageState extends State<NutritionPage> {
-  late final AppLifecycleListener _lifecycleListener;
-  bool _wasPaused = false;
   int _selectedChildIndex = 0;
   bool _showShoppingList = true;
   final _nutritionTodayCubit = sl<NutritionTodayCubit>();
-
-  final _syncCubit = sl<MidnightSyncCubit>();
-  Timer? _midnightTimer;
   late final GoRouterDelegate _routerDelegate;
 
   @override
   void initState() {
     super.initState();
     sl<ChildrenCacheCubit>().fetchIfEmpty();
-    _lifecycleListener = AppLifecycleListener(
-      onPause: () => _wasPaused = true,
-      onResume: () {
-        if (_wasPaused) _checkAndGenerate();
-        _wasPaused = false;
-      },
-    );
     _routerDelegate = GoRouter.of(context).routerDelegate;
     _routerDelegate.addListener(_onRouteChanged);
 
@@ -65,8 +51,6 @@ class _NutritionPageState extends State<NutritionPage> {
         cacheState[_selectedChildIndex].id,
       );
     }
-    _checkAndGenerate();
-    _scheduleMidnightTimer();
   }
 
   void _initializeSelectedChild() {
@@ -81,24 +65,6 @@ class _NutritionPageState extends State<NutritionPage> {
         }
       }
     }
-  }
-
-  void _checkAndGenerate() {
-    if (_syncCubit.needsGenerate) {
-      sl<MenuActionCubit>().generateMenu();
-      _syncCubit.markGeneratedToday();
-    }
-  }
-
-  void _scheduleMidnightTimer() {
-    final now = DateTime.now();
-    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-    final delay = nextMidnight.difference(now);
-
-    _midnightTimer = Timer(delay, () {
-      _checkAndGenerate();
-      _scheduleMidnightTimer(); // reschedule for tommorow
-    });
   }
 
   // Refetch on return if a child page triggered a CRUD operation.
@@ -129,9 +95,7 @@ class _NutritionPageState extends State<NutritionPage> {
 
   @override
   void dispose() {
-    _lifecycleListener.dispose();
     _routerDelegate.removeListener(_onRouteChanged);
-    _midnightTimer?.cancel();
     _nutritionTodayCubit.close();
     super.dispose();
   }
@@ -418,10 +382,10 @@ class _NutritionPageState extends State<NutritionPage> {
     );
   }
 
-  // Full-screen loading UI saat menu sedang di-generate oleh backend (midnight job).
+  // Full-screen loading UI saat menu sedang di-generate oleh backend.
   Widget _buildGeneratingMenuScreen() {
     return PopScope(
-      canPop: false,
+      canPop: true,
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -453,6 +417,33 @@ class _NutritionPageState extends State<NutritionPage> {
                       fontSize: 14.sp,
                       color: Colors.grey,
                       height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+                  OutlinedButton.icon(
+                    onPressed: _refetch,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: Color(0xFF00A735),
+                    ),
+                    label: Text(
+                      'Periksa Lagi',
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF00A735),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFF00A735)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20.w,
+                        vertical: 10.h,
+                      ),
                     ),
                   ),
                 ],

@@ -34,6 +34,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final cardWidth = (1.sw - 40.w - 16.w) / 2;
+
     return BlocProvider.value(
       value: _cubit,
       child: BlocBuilder<MedicalNoteDetailCubit, MedicalNoteDetailState>(
@@ -41,18 +43,21 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
           if (state is MedicalNoteDetailSuccess) {
             final detail = state.detail;
             final now = DateTime.now();
-            final today = DateTime(now.year, now.month, now.day);
-            // Hanya periksa dari sisi tanggal saja, abaikan jam.
-            final isExpired = today.isAfter(detail.validDate);
-            final formattedValidDate = _formatDate(detail.validDate);
-            final formattedCreatedDate = _formatDate(detail.createdAt);
+            final isExpired = DateTime(
+              now.year,
+              now.month,
+              now.day,
+            ).isAfter(detail.periodEnd);
+            final formattedEvaluationDate = _formatDate(detail.evaluationDate);
+            final formattedProgramStartDate = _formatDate(detail.periodStart);
+            final formattedProgramEndDate = _formatDate(detail.periodEnd);
 
             return Scaffold(
               backgroundColor: const Color(0xFFF9FAFB),
               appBar: HeaderBasic(
                 backgroundColor: Colors.white,
                 title: detail.childName,
-                subtitle: '${detail.doctorName} • $formattedCreatedDate',
+                subtitle: '${detail.doctorName} • $formattedProgramStartDate',
                 centerTitle: false,
                 actions: [
                   Center(
@@ -103,22 +108,26 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                   children: [
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: EdgeInsets.all(20.w),
+                        padding: EdgeInsets.all(16.w),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Banner Status
                             Container(
-                              padding: EdgeInsets.all(16.w),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 20.w,
+                                vertical: 16.h,
+                              ),
                               decoration: BoxDecoration(
                                 color: isExpired
                                     ? const Color(0xFFFFEBEE)
-                                    : const Color(0xFFE8F5E9),
-                                borderRadius: BorderRadius.circular(12.r),
+                                    : const Color(0xFFCCEDD7),
+                                borderRadius: BorderRadius.circular(16.r),
                                 border: Border.all(
                                   color: isExpired
                                       ? const Color(0xFFEF9A9A)
-                                      : const Color(0xFF81C784),
+                                      : const Color(0xFF00A735),
+                                  width: 0.5,
                                 ),
                               ),
                               child: Row(
@@ -130,157 +139,275 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                                     color: isExpired
                                         ? const Color(0xFFF44336)
                                         : const Color(0xFF00A735),
-                                    size: 20.sp,
+                                    size: 16.sp,
                                   ),
                                   SizedBox(width: 12.w),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        isExpired
-                                            ? 'Catatan telah kedaluwarsa'
-                                            : 'Catatan masih berlaku',
-                                        style: TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          color: isExpired
-                                              ? const Color(0xFFF44336)
-                                              : const Color(0xFF00A735),
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14.sp,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isExpired
+                                              ? 'Catatan telah kedaluwarsa'
+                                              : 'Catatan masih berlaku',
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            color: isExpired
+                                                ? const Color(0xFFF44336)
+                                                : const Color(0xFF00A735),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14.sp,
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(height: 2.h),
-                                      Text(
-                                        'Berlaku hingga $formattedValidDate.',
-                                        style: TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          color: isExpired
-                                              ? const Color(0xFFE53935)
-                                              : const Color(0xFF4CAF50),
-                                          fontWeight: FontWeight.w400,
-                                          fontSize: 12.sp,
+                                        SizedBox(height: 2.h),
+                                        Text(
+                                          'Berlaku hingga $formattedProgramEndDate.',
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            color: isExpired
+                                                ? const Color(0xFFE53935)
+                                                : const Color(0xFF00A735),
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 12.sp,
+                                            height: 1.5,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            SizedBox(height: 24.h),
-
-                            // Rekomendasi Medis
-                            _buildCardSection(
-                              title: 'Rekomendasi Medis',
-                              child: Text(
-                                detail.recommendation,
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  color: Colors.black87,
-                                  fontSize: 14.sp,
-                                  height: 1.5,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 24.h),
+                            SizedBox(height: 16.h),
 
                             // Target Gizi Harian
-                            if (detail.dailyNutritionTargets.isNotEmpty) ...[
-                              _buildCardSection(
-                                title: 'Target Gizi Harian',
-                                subtitle:
-                                    'Kebutuhan nutrisi harian yang direkomendasikan',
-                                child: GridView.count(
-                                  crossAxisCount: 2,
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  crossAxisSpacing: 12.w,
-                                  mainAxisSpacing: 12.h,
-                                  childAspectRatio: 2.2,
-                                  children: detail.dailyNutritionTargets.map((
-                                    n,
-                                  ) {
-                                    final info = _getNutrientInfo(n.nutrient);
-                                    return _buildNutritionItem(
-                                      icon: info.icon,
-                                      iconColor: info.color,
-                                      iconBgColor: info.color.withValues(
-                                        alpha: 0.08,
-                                      ),
-                                      label: info.label,
-                                      value: n.quantity.toMacroFormat(),
-                                      unit: info.unit,
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                              SizedBox(height: 24.h),
-                            ],
+                            _buildCardSection(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Target Gizi Harian',
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      color: const Color(0xFF202020),
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.h),
 
-                            // Pantangan & Alergi
-                            if (detail.medicalRestrictions.isNotEmpty)
+                                  // Durasi Program & Tekstur Makanan
+                                  Column(
+                                    children: [
+                                      _buildInfoRow(
+                                        label: 'Durasi Program',
+                                        value:
+                                            '$formattedProgramStartDate - $formattedProgramEndDate',
+                                      ),
+                                      if (detail.textures.isNotEmpty) ...[
+                                        Divider(
+                                          color: Colors.grey.shade200,
+                                          height: 16.h,
+                                        ),
+                                        _buildInfoRow(
+                                          label: 'Tekstur Makanan',
+                                          value: detail.textures.join(', '),
+                                        ),
+                                      ],
+                                      Divider(
+                                        color: Colors.grey.shade200,
+                                        height: 16.h,
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: 16.h),
+
+                                  // Grid Nutrisi
+                                  if (detail.dailyNutritionTargets.isNotEmpty)
+                                    GridView.builder(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: 2,
+                                            crossAxisSpacing: 16.w,
+                                            mainAxisSpacing: 16.w,
+                                            childAspectRatio:
+                                                (cardWidth - 32.w) / 120.h,
+                                          ),
+                                      itemCount:
+                                          detail.dailyNutritionTargets.length,
+                                      itemBuilder: (context, index) {
+                                        final n =
+                                            detail.dailyNutritionTargets[index];
+                                        final info = _getNutrientInfo(
+                                          n.nutrient,
+                                        );
+                                        return _buildNutritionCard(
+                                          icon: info.icon,
+                                          iconColor: info.color,
+                                          iconBgColor: info.bgColor,
+                                          label: info.label,
+                                          value: n.quantity.toMacroFormat(),
+                                          unit: info.unit,
+                                        );
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+
+                            // Bahan & Metode Memasak Prioritas
+                            if ((detail.priorityIngredients?.isNotEmpty ??
+                                    false) ||
+                                (detail.priorityCookingMethods?.isNotEmpty ??
+                                    false)) ...[
                               _buildCardSection(
-                                title: 'Pantangan & Alergi',
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    if (detail.medicalRestrictions.any(
-                                      (r) => r.type == 'prohibition',
-                                    )) ...[
+                                    // Bahan Prioritas
+                                    if (detail
+                                            .priorityIngredients
+                                            ?.isNotEmpty ??
+                                        false) ...[
                                       Text(
-                                        'Pantangan, hindari makanan berikut',
+                                        'Bahan & Frekuensi',
                                         style: TextStyle(
                                           fontFamily: 'PlusJakartaSans',
-                                          color: Colors.red.shade400,
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w500,
+                                          color: const Color(0xFF202020),
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w600,
                                         ),
+                                      ),
+                                      SizedBox(height: 16.h),
+                                      ...detail.priorityIngredients!.map(
+                                        (ingredient) => Padding(
+                                          padding: EdgeInsets.only(bottom: 8.h),
+                                          child: _buildFoodIngredientItem(
+                                            ingredient.name,
+                                            ingredient.frequency,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+
+                                    // Metode Memasak Prioritas
+                                    if (detail
+                                            .priorityCookingMethods
+                                            ?.isNotEmpty ??
+                                        false) ...[
+                                      ...detail.priorityCookingMethods!.map(
+                                        (method) => Padding(
+                                          padding: EdgeInsets.only(bottom: 8.h),
+                                          child: _buildFoodIngredientItem(
+                                            method.name,
+                                            method.frequency,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                            ],
+
+                            // Pantangan
+                            if ((detail.prohibitions?.isNotEmpty ?? false) ||
+                                (detail.spices?.isNotEmpty ?? false) ||
+                                (detail.cookingMethods?.isNotEmpty ??
+                                    false)) ...[
+                              _buildCardSection(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pantangan',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        color: const Color(0xFF202020),
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    SizedBox(height: 12.h),
+
+                                    // Pantangan
+                                    if (detail.prohibitions?.isNotEmpty ??
+                                        false) ...[
+                                      _buildRestrictionLabel(
+                                        'Pantangan,',
+                                        'hindari makanan berikut',
+                                        const Color(0xFFDA2B1E),
                                       ),
                                       SizedBox(height: 8.h),
                                       Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: detail.medicalRestrictions
-                                            .where(
-                                              (r) => r.type == 'prohibition',
-                                            )
+                                        spacing: 8.w,
+                                        runSpacing: 8.h,
+                                        children: detail.prohibitions!
                                             .map(
-                                              (r) => _buildChip(
+                                              (item) => _buildChip(
                                                 Icons.cancel,
-                                                r.restrictionName,
-                                                Colors.red,
-                                                Colors.red.shade50,
+                                                item,
+                                                const Color(0xFFDA2B1E),
+                                                const Color(0xFFFFE6ED),
                                               ),
                                             )
                                             .toList(),
                                       ),
                                       SizedBox(height: 16.h),
                                     ],
-                                    if (detail.medicalRestrictions.any(
-                                      (r) => r.type == 'allergy',
-                                    )) ...[
-                                      Text(
-                                        'Alergi, perhatikan reaksi tubuh anak',
-                                        style: TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          color: Colors.orange.shade400,
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w500,
-                                        ),
+
+                                    // Bumbu
+                                    if (detail.spices?.isNotEmpty ?? false) ...[
+                                      _buildRestrictionLabel(
+                                        'Bumbu,',
+                                        'hindari bumbu ini',
+                                        const Color(0xFFF97316),
                                       ),
                                       SizedBox(height: 8.h),
                                       Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: detail.medicalRestrictions
-                                            .where((r) => r.type == 'allergy')
+                                        spacing: 8.w,
+                                        runSpacing: 8.h,
+                                        children: detail.spices!
                                             .map(
-                                              (r) => _buildChip(
-                                                Icons.info,
-                                                r.restrictionName,
-                                                Colors.orange,
-                                                Colors.orange.shade50,
+                                              (item) => _buildChip(
+                                                Icons.cancel,
+                                                item,
+                                                const Color(0xFFF97316),
+                                                const Color(0xFFFED7AA),
+                                              ),
+                                            )
+                                            .toList(),
+                                      ),
+                                      SizedBox(height: 16.h),
+                                    ],
+
+                                    // Cara Masak
+                                    if (detail.cookingMethods?.isNotEmpty ??
+                                        false) ...[
+                                      _buildRestrictionLabel(
+                                        'Cara Masak,',
+                                        'hindari cara masak berikut',
+                                        const Color(0xFFFFC53C),
+                                      ),
+                                      SizedBox(height: 8.h),
+                                      Wrap(
+                                        spacing: 8.w,
+                                        runSpacing: 8.h,
+                                        children: detail.cookingMethods!
+                                            .map(
+                                              (method) => _buildChip(
+                                                Icons.warning_amber_rounded,
+                                                method,
+                                                const Color(0xFFFFC53C),
+                                                const Color(
+                                                  0xFFFFC53C,
+                                                ).withValues(alpha: 0.2),
                                               ),
                                             )
                                             .toList(),
@@ -289,56 +416,182 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                                   ],
                                 ),
                               ),
-                            // Disclaimer
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: Text(
-                                'Catatan konsultasi ini hanya dapat dilihat. Untuk mengubah isinya, lakukan pembaruan saat sesi konsultasi berikutnya.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  color: Colors.black54,
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w500,
+                              SizedBox(height: 16.h),
+                            ],
+
+                            // Pengaturan Klinis & Evaluasi
+                            if ((detail.sugarLimit?.isNotEmpty ?? false) ||
+                                (detail.saltLimit?.isNotEmpty ?? false) ||
+                                (detail.fluidLimit ?? 0) > 0 ||
+                                detail.interventionGoal.isNotEmpty) ...[
+                              _buildCardSection(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pengaturan Klinis & Evaluasi',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        color: const Color(0xFF202020),
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    SizedBox(height: 16.h),
+
+                                    // Batas gula
+                                    if (detail.sugarLimit?.isNotEmpty ??
+                                        false) ...[
+                                      _buildInfoRow(
+                                        label: 'Batas gula',
+                                        value: detail.sugarLimit!,
+                                      ),
+                                      Divider(
+                                        color: Colors.grey.shade200,
+                                        height: 16.h,
+                                      ),
+                                    ],
+
+                                    // Batas garam
+                                    if (detail.saltLimit?.isNotEmpty ??
+                                        false) ...[
+                                      _buildInfoRow(
+                                        label: 'Batas garam',
+                                        value: detail.saltLimit!,
+                                      ),
+                                      Divider(
+                                        color: Colors.grey.shade200,
+                                        height: 16.h,
+                                      ),
+                                    ],
+
+                                    // Batas cairan
+                                    if ((detail.fluidLimit ?? 0) > 0) ...[
+                                      _buildInfoRow(
+                                        label: 'Batas cairan',
+                                        value:
+                                            '${detail.fluidLimit ?? 0} ml/hari',
+                                      ),
+                                      Divider(
+                                        color: Colors.grey.shade200,
+                                        height: 16.h,
+                                      ),
+                                    ],
+
+                                    // Tujuan intervensi
+                                    if (detail.interventionGoal.isNotEmpty) ...[
+                                      _buildInfoRow(
+                                        label: 'Tujuan intervensi',
+                                        value: detail.interventionGoal,
+                                      ),
+                                      Divider(
+                                        color: Colors.grey.shade200,
+                                        height: 16.h,
+                                      ),
+                                    ],
+
+                                    // Jadwal cek ulang
+                                    _buildInfoRow(
+                                      label: 'Jadwal cek ulang',
+                                      value: formattedEvaluationDate,
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            SizedBox(height: 24.h),
+                              SizedBox(height: 16.h),
+                            ],
+
+                            // Target saat evaluasi (kotak hijau terpisah)
+                            if (detail.evaluationTarget.isNotEmpty) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.all(16.w),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F5E9),
+                                  borderRadius: BorderRadius.circular(16.r),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Target saat evaluasi',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        color: const Color(0xFF00A735),
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4.h),
+                                    Text(
+                                      detail.evaluationTarget,
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        color: const Color(0xFF202020),
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w400,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                            ],
+
+                            // Disclaimer
+                            if (isExpired) ...[
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                child: Text(
+                                  'Catatan konsultasi ini hanya dapat dilihat. Untuk mengubah isinya, lakukan pembaruan saat sesi konsultasi berikutnya.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    color: Colors.black54,
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 24.h),
+                            ],
                           ],
                         ),
                       ),
                     ),
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-                      decoration: const BoxDecoration(color: Colors.white),
-                      child: SizedBox(
+                    if (!isExpired)
+                      Container(
                         width: double.infinity,
-                        height: 50,
-                        child: OutlinedButton(
-                          onPressed: () => context.goNamed(
-                            AppRoutes.noteAddOrEdit.name,
-                            extra: detail,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF00A735)),
-                            foregroundColor: const Color(0xFF00A735),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14.r),
+                        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+                        decoration: const BoxDecoration(color: Colors.white),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: OutlinedButton(
+                            onPressed: () => context.goNamed(
+                              AppRoutes.noteAddOrEdit.name,
+                              extra: detail,
                             ),
-                            elevation: 0,
-                          ),
-                          child: Text(
-                            "Ubah Catatan",
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontWeight: FontWeight.w500,
-                              fontSize: 15.sp,
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFF00A735)),
+                              foregroundColor: const Color(0xFF00A735),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              "Ubah Catatan",
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontWeight: FontWeight.w500,
+                                fontSize: 15.sp,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -412,7 +665,6 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
             );
           }
 
-          // State Loading / Initial (Satu layar penuh loading)
           return Scaffold(
             backgroundColor: const Color(0xFFF9FAFB),
             appBar: AppBar(
@@ -432,11 +684,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     );
   }
 
-  Widget _buildCardSection({
-    required String title,
-    String? subtitle,
-    required Widget child,
-  }) {
+  Widget _buildCardSection({required Widget child}) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
@@ -446,43 +694,46 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            blurRadius: 5,
+            offset: const Offset(0, 0),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: Colors.black87,
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (subtitle != null) ...[
-            SizedBox(height: 4.h),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                color: Colors.black54,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-          SizedBox(height: 16.h),
-          child,
-        ],
-      ),
+      child: child,
     );
   }
 
-  Widget _buildNutritionItem({
+  Widget _buildInfoRow({required String label, required String value}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            color: const Color(0xFF6A6A6A),
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w400,
+            height: 1.5,
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: const Color(0xFF202020),
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNutritionCard({
     required IconData icon,
     required Color iconColor,
     required Color iconBgColor,
@@ -491,90 +742,93 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     required String unit,
   }) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.grey.shade100),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: const Color(0xFFD2D2D2).withValues(alpha: 0.2),
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.all(8.w),
+            padding: EdgeInsets.all(11.w),
             decoration: BoxDecoration(
               color: iconBgColor,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: iconColor, size: 18.sp),
+            child: Icon(icon, color: iconColor, size: 16.sp),
           ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: Colors.black54,
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      value,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        color: Colors.black87,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(width: 2.w),
-                    Text(
-                      unit,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        color: Colors.black38,
-                        fontSize: 9.sp,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          SizedBox(height: 12.h),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: const Color(0xFF6A6A6A),
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
             ),
+          ),
+          SizedBox(height: 4.h),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: const Color(0xFF202020),
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(width: 4.w),
+              Text(
+                unit,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: const Color(0xFF6A6A6A),
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w400,
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildChip(IconData icon, String label, Color color, Color bgColor) {
+  Widget _buildFoodIngredientItem(String name, String frequency) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      width: double.infinity,
+      padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16.r),
+        color: const Color(0xFFE3F3E8),
+        borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: color, size: 12.sp),
-          SizedBox(width: 6.w),
           Text(
-            label,
+            name,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              color: color,
-              fontSize: 11.sp,
+              color: const Color(0xFF909090),
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Text(
+            '$frequency x/minggu',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: const Color(0xFF00A735),
+              fontSize: 12.sp,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -583,36 +837,93 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     );
   }
 
-  ({IconData icon, Color color, String label, String unit}) _getNutrientInfo(
-    String nutrient,
-  ) => switch (nutrient.toLowerCase()) {
+  Widget _buildRestrictionLabel(String label, String description, Color color) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            color: color,
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        SizedBox(width: 2.w),
+        Text(
+          description,
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            color: color,
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w400,
+            height: 1.5,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChip(IconData icon, String label, Color color, Color bgColor) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(100.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 10.sp),
+          SizedBox(width: 4.w),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: color,
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  ({IconData icon, Color color, Color bgColor, String label, String unit})
+  _getNutrientInfo(String nutrient) => switch (nutrient.toLowerCase()) {
     'calorie' => (
       icon: Icons.local_fire_department,
-      color: Colors.red,
+      color: const Color(0xFFDA2B1E),
+      bgColor: const Color(0xFFFFE6ED),
       label: 'Kalori',
       unit: 'kcal/hari',
     ),
     'protein' => (
-      icon: Icons.egg_alt,
-      color: Colors.orange,
+      icon: Icons.set_meal_outlined,
+      color: const Color(0xFFF97316),
+      bgColor: const Color(0xFFFED7AA),
       label: 'Protein',
       unit: 'g/hari',
     ),
     'fat' => (
       icon: Icons.water_drop,
-      color: Colors.green,
+      color: const Color(0xFF00A735),
+      bgColor: const Color(0xFFE3F3E8),
       label: 'Lemak',
       unit: 'g/hari',
     ),
     'carbohydrate' => (
       icon: Icons.grain,
-      color: Colors.blue,
+      color: const Color(0xFF0A76EC),
+      bgColor: const Color(0xFF0A76EC).withValues(alpha: 0.1),
       label: 'Karbohidrat',
       unit: 'g/hari',
     ),
     _ => (
       icon: Icons.grain,
       color: Colors.grey,
+      bgColor: Colors.grey.shade100,
       label: nutrient,
       unit: 'g/hari',
     ),

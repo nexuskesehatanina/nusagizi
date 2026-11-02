@@ -1,0 +1,59 @@
+import 'package:dio/dio.dart';
+import 'package:nusagizi/core/error/exceptions.dart';
+import 'package:nusagizi/features/mother/profile/data/models/alarm_model.dart';
+
+abstract class AlarmRemoteDataSource {
+  Future<List<AlarmModel>> getAlarms();
+  Future<AlarmModel> toggleAlarm(String mealTime);
+}
+
+class AlarmRemoteDataSourceImpl implements AlarmRemoteDataSource {
+  final Dio dio;
+
+  AlarmRemoteDataSourceImpl({required this.dio});
+
+  @override
+  Future<List<AlarmModel>> getAlarms() async {
+    try {
+      final response = await dio.get('/profile/alarms');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data as List<dynamic>;
+        return data
+            .map((item) => AlarmModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } else {
+        throw ServerException(message: 'Gagal mengambil jadwal alarm');
+      }
+    } on DioException catch (e) {
+      throw ServerException(
+        message:
+            e.response?.data?['error']?['message'] ??
+            e.message ??
+            'Terjadi kesalahan saat memuat jadwal alarm',
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<AlarmModel> toggleAlarm(String mealTime) async {
+    try {
+      final response = await dio.patch('/profile/alarms/$mealTime');
+      if (response.statusCode == 200) {
+        return AlarmModel.fromJson(response.data as Map<String, dynamic>);
+      } else {
+        throw ServerException(message: 'Gagal mengubah status alarm');
+      }
+    } on DioException catch (e) {
+      throw ServerException(
+        message:
+            e.response?.data?['error']?['message'] ??
+            e.message ??
+            'Terjadi kesalahan saat mengubah status alarm',
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+}

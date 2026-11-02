@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 class OneSignalService {
@@ -19,6 +20,20 @@ class OneSignalService {
 
   void login(String externalId) {
     OneSignal.login(externalId);
+
+    debugPrint('OneSignal external ID: $externalId');
+    debugPrint(
+      'OneSignal subscription ID: '
+      '${OneSignal.User.pushSubscription.id}',
+    );
+    debugPrint(
+      'OneSignal push token: '
+      '${OneSignal.User.pushSubscription.token}',
+    );
+    debugPrint(
+      'OneSignal opted in: '
+      '${OneSignal.User.pushSubscription.optedIn}',
+    );
   }
 
   void logout() {

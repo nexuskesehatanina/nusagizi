@@ -1,51 +1,81 @@
-import 'package:hydrated_bloc/hydrated_bloc.dart';
-import 'package:nusagizi/features/mother/profile/data/models/alarm_model.dart';
+import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nusagizi/features/mother/profile/domain/entities/alarm_entity.dart';
+import 'package:nusagizi/features/mother/profile/domain/usecases/get_alarms_usecase.dart';
+import 'package:nusagizi/features/mother/profile/domain/usecases/toggle_alarm_usecase.dart';
 import 'package:nusagizi/features/mother/profile/presentation/cubit/alarm_state.dart';
-import 'package:nusagizi/core/constants/alarm_dummy_data.dart';
 
-class AlarmCubit extends HydratedCubit<AlarmState> {
-  AlarmCubit() : super(const AlarmInitial(alarms: []));
+class AlarmCubit extends Cubit<AlarmState> {
+  final GetAlarmsUseCase getAlarmsUseCase;
+  final ToggleAlarmUseCase toggleAlarmUseCase;
 
-  /// Dipanggil saat state belum di-restore dari storage (fresh install / data cleared).
-  void initializeIfEmpty() {
-    if (state.alarms.isEmpty) {
-      final alarms = List.generate(alarmDummyData.length, (index) {
-        final data = alarmDummyData[index];
-        final timeString = data['time'] as String;
-        final hour = int.parse(timeString.substring(0, 2));
-        final minute = int.parse(timeString.substring(3, 5));
+  AlarmCubit({required this.getAlarmsUseCase, required this.toggleAlarmUseCase})
+    : super(AlarmInitial());
 
-        return AlarmModel(
-          id: index + 1,
-          title: data['title'] as String,
-          hour: hour,
-          minute: minute,
-          isActive: data['isOn'] as bool,
+  Timer? _syncDebounceTimer;
+  final Set<String> _pendingMealTimes = {};
+
+  Future<void> fetchAlarms() async {
+    emit(AlarmLoading());
+    final result = await getAlarmsUseCase();
+    result.fold(
+      (failure) => emit(AlarmError(failure.message)),
+      (alarms) => emit(AlarmLoaded(alarms)),
+    );
+  }
+
+  void toggleAlarm(String mealTime) {
+    if (state is! AlarmLoaded) return;
+    final currentState = state as AlarmLoaded;
+
+    // 1. Optimistic update
+    final updatedAlarms = currentState.alarms.map((alarm) {
+      if (alarm.mealTime == mealTime) {
+        return AlarmEntity(
+          mealTime: alarm.mealTime,
+          title: alarm.title,
+          time: alarm.time,
+          isActive: !alarm.isActive,
         );
-      });
-      emit(AlarmLoaded(alarms: alarms));
+      }
+      return alarm;
+    }).toList();
+
+    emit(AlarmLoaded(updatedAlarms));
+
+    // 2. Track pending toggle (cancel jika diklik 2x kembali ke awal)
+    if (_pendingMealTimes.contains(mealTime)) {
+      _pendingMealTimes.remove(mealTime);
+    } else {
+      _pendingMealTimes.add(mealTime);
+    }
+
+    // 3. Reset debounce timer
+    _syncDebounceTimer?.cancel();
+    _syncDebounceTimer = Timer(
+      const Duration(milliseconds: 500),
+      _syncToServer,
+    );
+  }
+
+  Future<void> _syncToServer() async {
+    if (_pendingMealTimes.isEmpty) return;
+
+    final mealTimesToSync = Set<String>.from(_pendingMealTimes);
+    _pendingMealTimes.clear();
+
+    for (final mealTime in mealTimesToSync) {
+      await toggleAlarmUseCase(mealTime);
     }
   }
 
-  Future<void> toggleAlarm(int index) async {
-    final currentAlarms = List<AlarmModel>.from(state.alarms);
-    final alarm = currentAlarms[index];
-    final updatedAlarm = alarm.copyWith(isActive: !alarm.isActive);
-    currentAlarms[index] = updatedAlarm;
-    emit(AlarmLoaded(alarms: currentAlarms));
-  }
-
   @override
-  AlarmState? fromJson(Map<String, dynamic> json) {
-    if (json['alarms'] == null) return null;
-    final alarms = (json['alarms'] as List<dynamic>)
-        .map((e) => AlarmModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-    return AlarmLoaded(alarms: alarms);
-  }
-
-  @override
-  Map<String, dynamic>? toJson(AlarmState state) {
-    return {'alarms': state.alarms.map((e) => e.toJson()).toList()};
+  Future<void> close() {
+    // Jalankan sync segera jika pengguna keluar sebelum debounce selesai
+    if (_syncDebounceTimer != null && _syncDebounceTimer!.isActive) {
+      _syncDebounceTimer!.cancel();
+      _syncToServer();
+    }
+    return super.close();
   }
 }

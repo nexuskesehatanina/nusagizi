@@ -16,18 +16,18 @@ class CaregiverShoppingListCubit
     required this.swapIngredientUseCase,
   }) : super(CaregiverShoppingListInitial());
 
-  Future<void> fetchCaregiverDailyShop(String childId) async {
+  Future<void> fetchCaregiverDailyShop() async {
     final currentCheckedMap = state is CaregiverShoppingListLoaded
         ? (state as CaregiverShoppingListLoaded).checkedMap
         : const <String, bool>{};
 
     emit(CaregiverShoppingListLoading());
-    final result = await getDailyShopUseCase(childId);
+    final result = await getDailyShopUseCase(DateTime.now());
     result.fold(
       (failure) => emit(CaregiverShoppingListError(failure.message)),
-      (items) => emit(
+      (groups) => emit(
         CaregiverShoppingListLoaded(
-          items: items,
+          groups: groups,
           checkedMap: currentCheckedMap,
         ),
       ),
@@ -54,9 +54,9 @@ class CaregiverShoppingListCubit
   }
 
   Future<void> swapIngredient(
+    String reportId,
     List<CaregiverShoppingItemEntity> items,
     String selectedSubstituteName,
-    String childId,
   ) async {
     if (items.isEmpty) return;
 
@@ -65,10 +65,14 @@ class CaregiverShoppingListCubit
       final firstItem = items.first;
       final swapKey = '${firstItem.name}_${firstItem.childName}';
 
+      // Optimistic UI update: show loading state immediately
       final loadingMap = Map<String, bool>.from(currentState.swapLoadingMap)
         ..[swapKey] = true;
-      emit(currentState.copyWith(swapLoadingMap: loadingMap));
+      emit(
+        currentState.copyWith(swapLoadingMap: loadingMap, clearSwapError: true),
+      );
 
+      // Batch collect swap requests using the report context owned by the group.
       final requests = <CaregiverSwapIngredientRequestEntity>[];
       for (final item in items) {
         CaregiverSubstituteItemEntity? matched;
@@ -80,9 +84,11 @@ class CaregiverShoppingListCubit
           }
         }
 
+        // Find the specific priority for this substitute within this particular recipe
         if (matched != null) {
           requests.add(
             CaregiverSwapIngredientRequestEntity(
+              reportId: reportId,
               recipeId: item.recipeId,
               slot: item.slot,
               priority: matched.priority,
@@ -91,27 +97,40 @@ class CaregiverShoppingListCubit
         }
       }
 
+      // Abort only if NO item has the selected substitute.
       if (requests.isEmpty) {
         final revertedMap = Map<String, bool>.from(
           (state as CaregiverShoppingListLoaded).swapLoadingMap,
         )..[swapKey] = false;
-        emit(currentState.copyWith(swapLoadingMap: revertedMap));
+        emit(
+          currentState.copyWith(
+            swapLoadingMap: revertedMap,
+            swapErrorMessage:
+                'Pilihan bahan tidak dapat diproses. Muat ulang daftar belanja lalu coba kembali.',
+          ),
+        );
         return;
       }
 
       final result = await swapIngredientUseCase(requests);
 
       result.fold((failure) {
-        final revertedMap = Map<String, bool>.from(
-          (state as CaregiverShoppingListLoaded).swapLoadingMap,
-        )..[swapKey] = false;
+        if (isClosed) return;
+        if (state is CaregiverShoppingListLoaded) {
+          // Copy current map and revert swap loading state
+          final revertedMap = Map<String, bool>.from(
+            (state as CaregiverShoppingListLoaded).swapLoadingMap,
+          )..[swapKey] = false;
 
-        emit(
-          (state as CaregiverShoppingListLoaded).copyWith(
-            swapLoadingMap: revertedMap,
-          ),
-        );
-      }, (_) async => await fetchCaregiverDailyShop(childId));
+          // Emit new state with updated swap loading map
+          emit(
+            (state as CaregiverShoppingListLoaded).copyWith(
+              swapLoadingMap: revertedMap,
+              swapErrorMessage: failure.message,
+            ),
+          );
+        }
+      }, (_) async => await fetchCaregiverDailyShop());
     }
   }
 
@@ -124,7 +143,7 @@ class CaregiverShoppingListCubit
           (key, value) => MapEntry(key, value as bool),
         );
         return CaregiverShoppingListLoaded(
-          items: const [],
+          groups: const [],
           checkedMap: checkedMap,
         );
       }

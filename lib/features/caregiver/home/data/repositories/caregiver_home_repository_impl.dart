@@ -7,7 +7,7 @@ import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_today
 import 'package:nusagizi/features/caregiver/home/domain/repositories/caregiver_home_repository.dart';
 import 'package:nusagizi/features/mother/home/domain/entities/child_header_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_detail_entity.dart';
-import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_shopping_item_entity.dart';
+import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_daily_shop_group_entity.dart';
 import 'package:nusagizi/features/caregiver/home/domain/entities/caregiver_swap_ingredient_request_entity.dart';
 import 'package:nusagizi/features/caregiver/home/data/models/caregiver_swap_ingredient_request_model.dart';
 
@@ -103,8 +103,8 @@ class CaregiverHomeRepositoryImpl implements CaregiverHomeRepository {
   }
 
   @override
-  Future<Either<Failure, List<CaregiverShoppingItemEntity>>>
-  getCaregiverDailyShop(String childId, DateTime date) async {
+  Future<Either<Failure, List<CaregiverDailyShopGroupEntity>>>
+  getCaregiverDailyShop(DateTime date) async {
     try {
       final result = await service.getCaregiverDailyShop(date);
       return Right(result);
@@ -123,6 +123,7 @@ class CaregiverHomeRepositoryImpl implements CaregiverHomeRepository {
       final modelRequests = requests
           .map(
             (r) => CaregiverSwapIngredientRequestModel(
+              reportId: r.reportId,
               recipeId: r.recipeId,
               slot: r.slot,
               priority: r.priority,

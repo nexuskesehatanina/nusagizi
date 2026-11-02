@@ -1,19 +1,31 @@
 import 'package:equatable/equatable.dart';
-import 'package:nusagizi/features/mother/profile/data/models/alarm_model.dart';
+import 'package:nusagizi/features/mother/profile/domain/entities/alarm_entity.dart';
 
 abstract class AlarmState extends Equatable {
-  final List<AlarmModel> alarms;
-
-  const AlarmState({required this.alarms});
+  const AlarmState();
 
   @override
-  List<Object?> get props => [alarms];
+  List<Object> get props => [];
 }
 
-class AlarmInitial extends AlarmState {
-  const AlarmInitial({required super.alarms});
-}
+class AlarmInitial extends AlarmState {}
+
+class AlarmLoading extends AlarmState {}
 
 class AlarmLoaded extends AlarmState {
-  const AlarmLoaded({required super.alarms});
+  final List<AlarmEntity> alarms;
+
+  const AlarmLoaded(this.alarms);
+
+  @override
+  List<Object> get props => [alarms];
+}
+
+class AlarmError extends AlarmState {
+  final String message;
+
+  const AlarmError(this.message);
+
+  @override
+  List<Object> get props => [message];
 }

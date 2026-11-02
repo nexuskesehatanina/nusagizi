@@ -23,6 +23,9 @@ class ChildAvatar extends StatelessWidget {
 
   String? _resolveImagePath() {
     final target = name.trim().toLowerCase();
+
+    if (target.isEmpty) return null;
+
     for (final child in sl<ChildrenCacheCubit>().state) {
       final childName = child.name.trim().toLowerCase();
       final isMatch =
@@ -59,7 +62,28 @@ class ChildAvatar extends StatelessWidget {
   }
 
   Widget _buildInitialAvatar() {
-    final hash = name.trim().toLowerCase().hashCode.abs();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return Container(
+        width: size.w,
+        height: size.w,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: Colors.grey,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          '?',
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: (size * _initialFontRatio).sp,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
+    final hash = trimmed.toLowerCase().hashCode.abs();
     final color = _palette[hash % _palette.length];
     return Container(
       width: size.w,
@@ -67,7 +91,7 @@ class ChildAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: Text(
-        name.trim()[0].toUpperCase(),
+        trimmed[0].toUpperCase(),
         style: TextStyle(
           fontFamily: 'PlusJakartaSans',
           fontSize: (size * _initialFontRatio).sp,

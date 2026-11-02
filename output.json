@@ -1,0 +1,378 @@
+[
+  {
+    "report_id": "4db96dd0-e4b8-4908-a84e-8d786f5669b1",
+    "child_name": "Budi",
+    "shopping_list": [
+      {
+        "name": "Beras giling, mentah",
+        "unit": "3.5 sdm (35g)",
+        "priority": 1,
+        "slot": "karbo",
+        "recipe_id": "4e52b269-00a6-4ebf-85cf-f45dac52fe3e",
+        "substitutes": [
+          {
+            "name": "Ubi jalar merah, segar",
+            "unit": "2 potong (63g)",
+            "priority": 2
+          },
+          {
+            "name": "Ketela pohon/ singkong, segar",
+            "unit": "2.5 potong (63g)",
+            "priority": 3
+          },
+          {
+            "name": "Ubi jalar, kuning, segar",
+            "unit": "2 potong (63g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Minyak goreng sawit",
+        "unit": "2 sdm (10g)",
+        "priority": 1,
+        "slot": "lemak",
+        "recipe_id": "4e52b269-00a6-4ebf-85cf-f45dac52fe3e",
+        "substitutes": [
+          {
+            "name": "Minyak kelapa",
+            "unit": "2.25 sdm (11g)",
+            "priority": 2
+          },
+          {
+            "name": "Santan (dengan air)",
+            "unit": "2.75 sdm (40g)",
+            "priority": 3
+          }
+        ]
+      },
+      {
+        "name": "Ikan bawal, segar",
+        "unit": "0.5 potong (19g)",
+        "priority": 1,
+        "slot": "protein",
+        "recipe_id": "4e52b269-00a6-4ebf-85cf-f45dac52fe3e",
+        "substitutes": [
+          {
+            "name": "Ikan kembung, segar",
+            "unit": "0.5 potong (16g)",
+            "priority": 2
+          },
+          {
+            "name": "Ikan nila, segar",
+            "unit": "0.5 potong (18g)",
+            "priority": 3
+          },
+          {
+            "name": "Tahu, mentah",
+            "unit": "0.75 potong (32g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Sawi, segar",
+        "unit": "0.75 genggam (18g)",
+        "priority": 1,
+        "slot": "sayur",
+        "recipe_id": "4e52b269-00a6-4ebf-85cf-f45dac52fe3e",
+        "substitutes": [
+          {
+            "name": "Kool kembang",
+            "unit": "18.3g",
+            "priority": 2
+          },
+          {
+            "name": "Tauge kacang hijau, segar",
+            "unit": "1.25 sdm (18g)",
+            "priority": 3
+          },
+          {
+            "name": "Kacang panjang, segar",
+            "unit": "18.3g",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Apel malang, segar",
+        "unit": "55.0g",
+        "priority": 1,
+        "slot": "s1a-0",
+        "recipe_id": "5ada3733-54bb-41e8-b6ba-aaa92b275898",
+        "substitutes": [
+          {
+            "name": "Jambu biji",
+            "unit": "1.25 buah (64g)",
+            "priority": 2
+          },
+          {
+            "name": "Pepaya, segar",
+            "unit": "1.25 potong (68g)",
+            "priority": 3
+          },
+          {
+            "name": "Jeruk manis, segar",
+            "unit": "1.5 buah (70g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Roti tawar",
+        "unit": "21.6g",
+        "priority": 1,
+        "slot": "s2a-0",
+        "recipe_id": "bccca87d-c661-404e-9c89-827c35c4bbda",
+        "substitutes": []
+      },
+      {
+        "name": "Daging Ayam, segar",
+        "unit": "21.6g",
+        "priority": 1,
+        "slot": "s2b-0",
+        "recipe_id": "bccca87d-c661-404e-9c89-827c35c4bbda",
+        "substitutes": [
+          {
+            "name": "Hati Ayam,  segar",
+            "unit": "0.0g",
+            "priority": 2
+          }
+        ]
+      },
+      {
+        "name": "Tomat merah, segar",
+        "unit": "0.25 buah (13g)",
+        "priority": 1,
+        "slot": "s2c-0",
+        "recipe_id": "bccca87d-c661-404e-9c89-827c35c4bbda",
+        "substitutes": [
+          {
+            "name": "Terong, segar",
+            "unit": "12.9g",
+            "priority": 2
+          },
+          {
+            "name": "Bayam, segar",
+            "unit": "0.75 genggam (13g)",
+            "priority": 3
+          },
+          {
+            "name": "Jamur tiram, segar",
+            "unit": "12.9g",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Keju, pasteurisasi",
+        "unit": "4.3g",
+        "priority": 1,
+        "slot": "s2d-0",
+        "recipe_id": "bccca87d-c661-404e-9c89-827c35c4bbda",
+        "substitutes": []
+      },
+      {
+        "name": "Brokoli, segar",
+        "unit": "8.6g",
+        "priority": 1,
+        "slot": "s2e-0",
+        "recipe_id": "bccca87d-c661-404e-9c89-827c35c4bbda",
+        "substitutes": [
+          {
+            "name": "Buncis, segar",
+            "unit": "0.75 batang (9g)",
+            "priority": 2
+          },
+          {
+            "name": "Kangkung, segar",
+            "unit": "8.6g",
+            "priority": 3
+          }
+        ]
+      },
+      {
+        "name": "Ketela pohon/ singkong, segar",
+        "unit": "2.5 potong (63g)",
+        "priority": 1,
+        "slot": "karbo",
+        "recipe_id": "e1180627-bc77-4573-8281-38bcbaf13ba5",
+        "substitutes": [
+          {
+            "name": "Ubi jalar merah, segar",
+            "unit": "2 potong (63g)",
+            "priority": 2
+          },
+          {
+            "name": "Beras giling, mentah",
+            "unit": "3 sdm (30g)",
+            "priority": 3
+          },
+          {
+            "name": "Ubi jalar, kuning, segar",
+            "unit": "2 potong (63g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Minyak goreng sawit",
+        "unit": "2 sdm (10g)",
+        "priority": 1,
+        "slot": "lemak",
+        "recipe_id": "e1180627-bc77-4573-8281-38bcbaf13ba5",
+        "substitutes": [
+          {
+            "name": "Minyak kelapa",
+            "unit": "2.25 sdm (11g)",
+            "priority": 2
+          },
+          {
+            "name": "Santan (dengan air)",
+            "unit": "2.75 sdm (40g)",
+            "priority": 3
+          }
+        ]
+      },
+      {
+        "name": "Ikan bandeng, segar",
+        "unit": "0.5 potong (19g)",
+        "priority": 1,
+        "slot": "protein",
+        "recipe_id": "e1180627-bc77-4573-8281-38bcbaf13ba5",
+        "substitutes": [
+          {
+            "name": "Ikan kembung, segar",
+            "unit": "0.5 potong (17g)",
+            "priority": 2
+          },
+          {
+            "name": "Ikan lele, segar",
+            "unit": "0.75 potong (21g)",
+            "priority": 3
+          },
+          {
+            "name": "Tahu, mentah",
+            "unit": "0.75 potong (34g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Kacang panjang, segar",
+        "unit": "18.3g",
+        "priority": 1,
+        "slot": "sayur",
+        "recipe_id": "e1180627-bc77-4573-8281-38bcbaf13ba5",
+        "substitutes": [
+          {
+            "name": "Kool kembang",
+            "unit": "18.3g",
+            "priority": 2
+          },
+          {
+            "name": "Jamur tiram, segar",
+            "unit": "18.3g",
+            "priority": 3
+          },
+          {
+            "name": "Sawi, segar",
+            "unit": "0.75 genggam (18g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Ubi jalar putih, segar",
+        "unit": "2 potong (63g)",
+        "priority": 1,
+        "slot": "karbo",
+        "recipe_id": "eb1681e3-38b5-4504-89ce-98e87b3d6ced",
+        "substitutes": [
+          {
+            "name": "Ubi jalar, kuning, segar",
+            "unit": "1.75 potong (52g)",
+            "priority": 2
+          },
+          {
+            "name": "Beras giling, mentah",
+            "unit": "1.75 sdm (17g)",
+            "priority": 3
+          },
+          {
+            "name": "Ketela pohon/ singkong, segar",
+            "unit": "1.5 potong (35g)",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Minyak goreng sawit",
+        "unit": "2 sdm (10g)",
+        "priority": 1,
+        "slot": "lemak",
+        "recipe_id": "eb1681e3-38b5-4504-89ce-98e87b3d6ced",
+        "substitutes": [
+          {
+            "name": "Minyak kelapa",
+            "unit": "2.25 sdm (11g)",
+            "priority": 2
+          },
+          {
+            "name": "Santan (dengan air)",
+            "unit": "2.75 sdm (40g)",
+            "priority": 3
+          }
+        ]
+      },
+      {
+        "name": "Ikan cakalang, segar",
+        "unit": "0.5 potong (19g)",
+        "priority": 1,
+        "slot": "protein",
+        "recipe_id": "eb1681e3-38b5-4504-89ce-98e87b3d6ced",
+        "substitutes": [
+          {
+            "name": "Ikan teri, segar",
+            "unit": "1.25 potong (35g)",
+            "priority": 2
+          },
+          {
+            "name": "Ikan mujahir, segar",
+            "unit": "0.75 potong (20g)",
+            "priority": 3
+          },
+          {
+            "name": "Hati Sapi, segar",
+            "unit": "18.5g",
+            "priority": 4
+          }
+        ]
+      },
+      {
+        "name": "Brokoli, segar",
+        "unit": "18.3g",
+        "priority": 1,
+        "slot": "sayur",
+        "recipe_id": "eb1681e3-38b5-4504-89ce-98e87b3d6ced",
+        "substitutes": [
+          {
+            "name": "Buncis, segar",
+            "unit": "1.75 batang (18g)",
+            "priority": 2
+          },
+          {
+            "name": "Kangkung, segar",
+            "unit": "18.3g",
+            "priority": 3
+          },
+          {
+            "name": "Jamur tiram, segar",
+            "unit": "18.3g",
+            "priority": 4
+          }
+        ]
+      }
+    ]
+  }
+]

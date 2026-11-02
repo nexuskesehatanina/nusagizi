@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nusagizi/core/di/service_locator.dart';
 import 'package:nusagizi/core/utils/number_extension.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_action_cubit.dart';
+import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_action_state.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/saved_recipe_cubit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/recipe_fallback_image.dart';
@@ -219,25 +220,35 @@ class _SavedMenuCardState extends State<SavedMenuCard> {
                   onTap: _isLoading
                       ? null
                       : () async {
-                          // Use local state to prevent global loading glitches across cards
+                          // Use local state to prevent global loading glitches across cards.
                           setState(() => _isLoading = true);
 
-                          // Execute the backend logic for reusing the recipe
-                          await sl<MenuActionCubit>().reuseRecipe(
-                            childId: widget.childId,
-                            sourceRecipeId: widget.recipeId,
-                          );
+                          final isSuccess = await sl<MenuActionCubit>()
+                              .reuseRecipe(
+                                childId: widget.childId,
+                                sourceRecipeId: widget.recipeId,
+                              );
 
                           if (!context.mounted) return;
 
-                          // Turn off the local card's loading indicator and navigate
                           setState(() => _isLoading = false);
-                          context.goNamed(AppRoutes.nutrition.name);
 
+                          if (!isSuccess) {
+                            final state = sl<MenuActionCubit>().state;
+                            final message = state is MenuActionError
+                                ? state.message
+                                : 'Gagal menggunakan resep ini';
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(message)));
+                            return;
+                          }
+
+                          context.goNamed(AppRoutes.nutrition.name);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                "Berhasil memasak lagi resep ini untuk hari ini",
+                                'Berhasil memasak lagi resep ini untuk hari ini',
                               ),
                               backgroundColor: green,
                             ),
