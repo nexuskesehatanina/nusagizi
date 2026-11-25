@@ -33,7 +33,7 @@ class Section3Ingredients extends StatelessWidget {
     ],
     'Karbo': [
       'Beras putih',
-      'Beras jagung',
+      'Beras jagung kuning',
       'Beras ketan',
       'Beras merah',
       'Kentang',
@@ -48,10 +48,8 @@ class Section3Ingredients extends StatelessWidget {
       'Brokoli',
       'Buncis',
       'Daun singkong',
-      'Jagung muda',
-      'Kailan',
+      'Jagung manis',
       'Kangkung',
-      'Kemangi',
       'Kol',
       'Labu kuning',
       'Labu siam',
@@ -68,7 +66,6 @@ class Section3Ingredients extends StatelessWidget {
     'Buah': [
       'Alpukat',
       'Apel',
-      'Belimbing',
       'Buah naga',
       'Jambu biji',
       'Jeruk manis',

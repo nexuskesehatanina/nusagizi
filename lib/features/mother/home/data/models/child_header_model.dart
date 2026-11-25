@@ -5,6 +5,7 @@ class ChildHeaderModel extends ChildHeaderEntity {
   const ChildHeaderModel({
     required super.id,
     required super.name,
+    required super.birthDate,
     required super.age,
     required super.imagePath,
     required super.gender,
@@ -14,6 +15,7 @@ class ChildHeaderModel extends ChildHeaderEntity {
     return ChildHeaderModel(
       id: entity.id,
       name: entity.fullName,
+      birthDate: entity.birthDate,
       age: entity.age,
       imagePath: entity.photoUrl ?? '',
       gender: entity.gender,
@@ -24,6 +26,7 @@ class ChildHeaderModel extends ChildHeaderEntity {
     return ChildHeaderModel(
       id: json['id'] ?? '',
       name: json['full_name'] ?? json['name'] ?? '',
+      birthDate: json['birth_date'] ?? json['birthDate'] ?? '',
       age: json['age'] ?? '',
       imagePath:
           json['photo_url'] as String? ?? json['imagePath'] as String? ?? '',
@@ -35,6 +38,7 @@ class ChildHeaderModel extends ChildHeaderEntity {
     return {
       'id': id,
       'name': name,
+      'birthDate': birthDate,
       'age': age,
       'imagePath': imagePath,
       'gender': gender,

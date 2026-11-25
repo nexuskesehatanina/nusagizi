@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class ChildHeaderEntity extends Equatable {
   final String id;
   final String name;
+  final String birthDate;
   final String age;
   final String imagePath;
   final String gender;
@@ -10,11 +11,12 @@ class ChildHeaderEntity extends Equatable {
   const ChildHeaderEntity({
     required this.id,
     required this.name,
+    this.birthDate = '',
     required this.age,
     required this.imagePath,
     required this.gender,
   });
 
   @override
-  List<Object?> get props => [id, name, age, imagePath, gender];
+  List<Object?> get props => [id, name, birthDate, age, imagePath, gender];
 }

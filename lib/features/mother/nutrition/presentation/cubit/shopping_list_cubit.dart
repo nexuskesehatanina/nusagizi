@@ -125,7 +125,23 @@ class ShoppingListCubit extends HydratedCubit<ShoppingListState> {
             ),
           );
         }
-      }, (_) async => await fetchDailyShop());
+      }, (_) {
+        if (isClosed) return;
+        if (state is ShoppingListLoaded) {
+          final revertedMap = Map<String, bool>.from(
+            (state as ShoppingListLoaded).swapLoadingMap,
+          )..[swapKey] = false;
+
+          emit(
+            (state as ShoppingListLoaded).copyWith(
+              swapLoadingMap: revertedMap,
+              clearSwapError: true,
+              isSwapSuccess: true,
+              swappedChildName: firstItem.childName,
+            ),
+          );
+        }
+      });
     }
   }
 

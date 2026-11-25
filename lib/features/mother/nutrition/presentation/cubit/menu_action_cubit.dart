@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/usecases/generate_menu_usecase.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/usecases/reuse_recipe_usecase.dart';
+import 'package:nusagizi/features/mother/nutrition/domain/usecases/skip_today_menu_usecase.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_action_state.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/shopping_list_cubit.dart';
 import 'package:nusagizi/features/caregiver/home/presentation/cubit/caregiver_shopping_list_cubit.dart';
@@ -8,12 +9,14 @@ import 'package:nusagizi/features/caregiver/home/presentation/cubit/caregiver_sh
 class MenuActionCubit extends Cubit<MenuActionState> {
   final GenerateMenuUseCase generateMenuUseCase;
   final ReuseRecipeUseCase reuseRecipeUseCase;
+  final SkipTodayMenuUseCase skipTodayMenuUseCase;
   final ShoppingListCubit shoppingListCubit;
   final CaregiverShoppingListCubit caregiverShoppingListCubit;
 
   MenuActionCubit({
     required this.generateMenuUseCase,
     required this.reuseRecipeUseCase,
+    required this.skipTodayMenuUseCase,
     required this.shoppingListCubit,
     required this.caregiverShoppingListCubit,
   }) : super(MenuActionInitial());
@@ -55,6 +58,16 @@ class MenuActionCubit extends Cubit<MenuActionState> {
         return true;
       },
     );
+  }
+
+  Future<void> skipTodayMenu(DateTime targetDate) async {
+    emit(MenuActionSkipLoading());
+    final result = await skipTodayMenuUseCase(targetDate);
+    result.fold((failure) => emit(MenuActionError(failure.message)), (_) {
+      shoppingListCubit.clearCheckedItems();
+      caregiverShoppingListCubit.clearCheckedItems();
+      emit(MenuActionSkipSuccess());
+    });
   }
 
   void resetState() {

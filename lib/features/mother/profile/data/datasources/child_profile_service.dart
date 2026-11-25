@@ -7,7 +7,7 @@ import 'package:nusagizi/features/mother/profile/data/models/child_profile_reque
 abstract class ChildProfileService {
   Future<List<ChildProfileModel>> getChildren();
   Future<ChildModel> getChildDetail(String childId);
-  Future<String> addChildProfile(ChildProfileRequestModel data);
+  Future<void> addChildProfile(ChildProfileRequestModel data);
   Future<void> updateChildProfile(
     String childId,
     ChildProfileRequestModel data,
@@ -21,12 +21,12 @@ class ChildProfileServiceImpl implements ChildProfileService {
   ChildProfileServiceImpl({required Dio dio}) : _dio = dio;
 
   @override
-  Future<String> addChildProfile(ChildProfileRequestModel data) async {
+  Future<void> addChildProfile(ChildProfileRequestModel data) async {
     try {
       final response = await _dio.post('/children', data: data.toJson());
 
-      if (response.statusCode == 201) {
-        return response.data['id'] as String;
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return;
       } else {
         throw ServerException(
           message: 'Failed to add child profile: ${response.statusCode}',
@@ -34,10 +34,7 @@ class ChildProfileServiceImpl implements ChildProfileService {
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Failed to add child profile'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -55,17 +52,14 @@ class ChildProfileServiceImpl implements ChildProfileService {
         data: data.toJson(),
       );
 
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 && response.statusCode != 204) {
         throw ServerException(
           message: 'Failed to update child profile: ${response.statusCode}',
         );
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Failed to update child profile'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -77,17 +71,31 @@ class ChildProfileServiceImpl implements ChildProfileService {
     try {
       final response = await _dio.get('/children');
       if (response.statusCode == 200) {
-        final List<dynamic> data = response.data;
-        return data.map((json) => ChildProfileModel.fromJson(json)).toList();
+        dynamic rawData = response.data;
+        if (rawData is List) {
+          return rawData
+              .whereType<Map>()
+              .map(
+                (json) =>
+                    ChildProfileModel.fromJson(Map<String, dynamic>.from(json)),
+              )
+              .toList();
+        } else if (rawData is Map && rawData['data'] is List) {
+          return (rawData['data'] as List)
+              .whereType<Map>()
+              .map(
+                (json) =>
+                    ChildProfileModel.fromJson(Map<String, dynamic>.from(json)),
+              )
+              .toList();
+        }
+        return [];
       } else {
         throw ServerException(message: 'Gagal mengambil data anak');
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Gagal mengambil data anak'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -99,17 +107,14 @@ class ChildProfileServiceImpl implements ChildProfileService {
     try {
       final response = await _dio.delete('/children/$childId');
 
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 && response.statusCode != 204) {
         throw ServerException(
           message: 'Failed to delete child profile: ${response.statusCode}',
         );
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Failed to delete child profile'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -121,19 +126,42 @@ class ChildProfileServiceImpl implements ChildProfileService {
     try {
       final response = await _dio.get('/children/$childId/profile');
       if (response.statusCode == 200) {
-        return ChildModel.fromJson(response.data);
+        dynamic rawData = response.data;
+        if (rawData is Map && rawData.containsKey('data') && rawData['data'] is Map) {
+          rawData = rawData['data'];
+        }
+        return ChildModel.fromJson(Map<String, dynamic>.from(rawData as Map));
       } else {
         throw ServerException(message: 'Gagal mengambil detail profil anak');
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Gagal mengambil detail profil anak'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
     }
+  }
+
+  String _extractErrorMessage(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final error = data['error'];
+      if (error is Map && error['message'] != null) {
+        return error['message'].toString();
+      }
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+      if (data['message'] != null) {
+        return data['message'].toString();
+      }
+    } else if (data is String && data.isNotEmpty) {
+      if (data.toLowerCase().contains('<html')) {
+        return 'Server/Gateway Error (${e.response?.statusCode ?? 'timeout'})';
+      }
+      return data;
+    }
+    return e.message ?? fallback;
   }
 }

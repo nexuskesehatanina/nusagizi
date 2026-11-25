@@ -18,7 +18,7 @@ class DailyMenuCubit extends Cubit<DailyMenuState> {
     final result = await getReportMenuByIdUseCase(childId, reportId);
     result.fold(
       (failure) => emit(DailyMenuError(failure.message)),
-      (menu) => emit(DailyMenuLoaded(menu)),
+      (menu) => emit(DailyMenuLoaded(menu, canSkipDay: menu.canSkipDay)),
     );
   }
 }

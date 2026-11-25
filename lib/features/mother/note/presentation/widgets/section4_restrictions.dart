@@ -13,12 +13,6 @@ class Section4Restrictions extends StatefulWidget {
 }
 
 class _Section4RestrictionsState extends State<Section4Restrictions> {
-  // Controllers untuk input field
-  final TextEditingController _prohibitionController = TextEditingController();
-  final TextEditingController _spiceController = TextEditingController();
-  final TextEditingController _cookingMethodController =
-      TextEditingController();
-
   // Static data for restriction bottom sheets
   static const List<String> _prohibitedIngredients = [
     'Daging Sapi',
@@ -75,22 +69,19 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
 
   @override
   void dispose() {
-    _prohibitionController.dispose();
-    _spiceController.dispose();
-    _cookingMethodController.dispose();
     super.dispose();
   }
 
   void _showProhibitedIngredientsSheet() {
+    final cubit = context.read<MedicalNoteFormCubit>();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AddPriorityBottomSheet.prohibitedIngredients(
         onAdd: (restriction) {
-          context.read<MedicalNoteFormCubit>().addProhibition(
-            restriction.restrictionName,
-          );
+          cubit.addProhibition(restriction.restrictionName);
         },
         title: 'Pilih Bahan Pantangan',
         description:
@@ -102,15 +93,15 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
   }
 
   void _showProhibitedSpicesSheet() {
+    final cubit = context.read<MedicalNoteFormCubit>();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AddPriorityBottomSheet.prohibitedSpices(
         onAdd: (restriction) {
-          context.read<MedicalNoteFormCubit>().addSpice(
-            restriction.restrictionName,
-          );
+          cubit.addSpice(restriction.restrictionName);
         },
         title: 'Pilih Bumbu yang Dihindari',
         description:
@@ -122,15 +113,15 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
   }
 
   void _showProhibitedCookingMethodsSheet() {
+    final cubit = context.read<MedicalNoteFormCubit>();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AddPriorityBottomSheet.prohibitedCookingMethods(
         onAdd: (restriction) {
-          context.read<MedicalNoteFormCubit>().addCookingMethod(
-            restriction.restrictionName,
-          );
+          cubit.addCookingMethod(restriction.restrictionName);
         },
         title: 'Pilih Cara Masak yang Dihindari',
         description: 'Maksimal pilih 4 agar menu masih dapat diolah.',
@@ -138,30 +129,6 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
         maxSelection: 4,
       ),
     );
-  }
-
-  void _addProhibition() {
-    final value = _prohibitionController.text.trim();
-    if (value.isNotEmpty) {
-      context.read<MedicalNoteFormCubit>().addProhibition(value);
-      _prohibitionController.clear();
-    }
-  }
-
-  void _addSpice() {
-    final value = _spiceController.text.trim();
-    if (value.isNotEmpty) {
-      context.read<MedicalNoteFormCubit>().addSpice(value);
-      _spiceController.clear();
-    }
-  }
-
-  void _addCookingMethod() {
-    final value = _cookingMethodController.text.trim();
-    if (value.isNotEmpty) {
-      context.read<MedicalNoteFormCubit>().addCookingMethod(value);
-      _cookingMethodController.clear();
-    }
   }
 
   @override
@@ -248,9 +215,6 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
                 chipColor: const Color(0xFFDA2B1E),
                 chipBgColor: const Color(0xFFFFE6ED),
                 items: state.prohibitions,
-                controller: _prohibitionController,
-                placeholder: 'Contoh: Udang',
-                onAdd: _addProhibition,
                 onAddFromSheet: _showProhibitedIngredientsSheet,
                 onRemove: (item) {
                   context.read<MedicalNoteFormCubit>().removeProhibition(item);
@@ -273,9 +237,6 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
                 chipColor: const Color(0xFFF97316),
                 chipBgColor: const Color(0xFFFED7AA),
                 items: state.spices,
-                controller: _spiceController,
-                placeholder: 'Contoh: Kecap',
-                onAdd: _addSpice,
                 onAddFromSheet: _showProhibitedSpicesSheet,
                 onRemove: (item) {
                   context.read<MedicalNoteFormCubit>().removeSpice(item);
@@ -298,9 +259,6 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
                 chipColor: const Color(0xFFFFC53C),
                 chipBgColor: const Color(0xFFFFC53C).withValues(alpha: 0.2),
                 items: state.cookingMethods,
-                controller: _cookingMethodController,
-                placeholder: 'Contoh: Deep fry',
-                onAdd: _addCookingMethod,
                 onAddFromSheet: _showProhibitedCookingMethodsSheet,
                 onRemove: (item) {
                   context.read<MedicalNoteFormCubit>().removeCookingMethod(
@@ -324,11 +282,8 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
     required Color chipColor,
     required Color chipBgColor,
     required List<String> items,
-    required TextEditingController controller,
-    required String placeholder,
-    required VoidCallback onAdd,
     required VoidCallback onAddFromSheet,
-    required Function(String) onRemove,
+    required ValueChanged<String> onRemove,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,77 +333,54 @@ class _Section4RestrictionsState extends State<Section4Restrictions> {
           SizedBox(height: 8.h),
         ],
 
-        // Input field + Add button
+        // Selector button
         Row(
           children: [
             Expanded(
-              child: TextField(
-                controller: controller,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF202020),
+              child: Container(
+                height: 44.h,
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFD2D2D2)),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
-                decoration: InputDecoration(
-                  hintText: placeholder,
-                  hintStyle: TextStyle(
+                child: Text(
+                  items.isEmpty ? 'Belum ada pilihan' : items.join(', '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    color: const Color(0xFF909090),
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 12.h,
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFFFFFFFA),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                    borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                    borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                    borderSide: const BorderSide(color: Color(0xFF00A735)),
+                    color: const Color(0xFF909090),
                   ),
                 ),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => onAdd(),
               ),
             ),
             SizedBox(width: 8.w),
             InkWell(
               onTap: onAddFromSheet,
+              borderRadius: BorderRadius.circular(8.r),
               child: Container(
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD2D2D2).withValues(alpha: 0.2),
+                  color: const Color(0xFFD2D2D2).withValues(alpha: .2),
+                  border: Border.all(color: const Color(0xFFD2D2D2)),
                   borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(
-                    color: const Color(0xFFD2D2D2),
-                    width: 0.5,
-                  ),
                 ),
                 child: Icon(
                   Icons.add,
-                  color: const Color(0xFF909090),
                   size: 20.sp,
+                  color: const Color(0xFF909090),
                 ),
               ),
             ),
           ],
         ),
         SizedBox(height: 8.h),
-
-        // Hint text
         Text(
-          'Tekan + untuk memilih dari daftar',
+          'Tekan tombol + untuk memilih dari daftar',
           style: TextStyle(
             fontFamily: 'PlusJakartaSans',
             color: const Color(0xFF909090),

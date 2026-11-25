@@ -133,9 +133,7 @@ class AuthServiceImpl implements AuthService {
       return UserModel.fromJson(response.data);
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message']?.toString() ??
-            'Gagal mengambil profil user: ${e.message}',
+        message: _extractErrorMessage(e, 'Gagal mengambil profil user'),
       );
     } catch (e) {
       throw ServerException(message: 'Gagal mengambil profil user: $e');
@@ -167,7 +165,7 @@ class AuthServiceImpl implements AuthService {
         verificationCode: otpCode,
       );
     } on ApiException catch (e) {
-      throw ServerException(message: _mapApiError(e));
+      throw ServerException(message: _mapApiError(e, isOtpFlow: true));
     } catch (e) {
       throw ServerException(message: 'Verifikasi OTP gagal: $e');
     }
@@ -184,14 +182,40 @@ class AuthServiceImpl implements AuthService {
     }
   }
 
-  String _mapApiError(ApiException e) {
+  String _mapApiError(ApiException e, {bool isOtpFlow = false}) {
     if (e.isTooManyAttempts) {
       return 'Terlalu banyak percobaan. Coba lagi nanti.';
     }
-    if (e.isInvalidCredentials) return 'Kode OTP salah atau sudah kedaluwarsa.';
+    if (e.isInvalidCredentials) {
+      return isOtpFlow
+          ? 'Kode OTP salah atau sudah kedaluwarsa.'
+          : 'Email atau kata sandi salah.';
+    }
     if (e.isNetworkError) {
       return 'Tidak ada koneksi internet. Periksa jaringan Anda.';
     }
     return e.message.isNotEmpty ? e.message : 'Terjadi kesalahan, coba lagi.';
+  }
+
+  String _extractErrorMessage(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final error = data['error'];
+      if (error is Map && error['message'] != null) {
+        return error['message'].toString();
+      }
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+      if (data['message'] != null) {
+        return data['message'].toString();
+      }
+    } else if (data is String && data.isNotEmpty) {
+      if (data.toLowerCase().contains('<html')) {
+        return 'Server/Gateway Error (${e.response?.statusCode ?? 'timeout'})';
+      }
+      return data;
+    }
+    return e.message ?? fallback;
   }
 }

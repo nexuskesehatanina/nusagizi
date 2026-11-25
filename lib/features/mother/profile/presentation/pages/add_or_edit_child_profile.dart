@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:nusagizi/router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nusagizi/core/di/service_locator.dart';
@@ -34,6 +35,7 @@ class AddOrEditChildProfile extends StatefulWidget {
 
 class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
   int _currentStep = 0;
+  bool _isSubmitting = false;
 
   final _step1Key = GlobalKey<AddEditChildProfileStep1State>();
 
@@ -49,6 +51,11 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
           BlocListener<ImageUploadCubit, ImageUploadState>(
             listener: (context, state) {
               if (state is ImageUploadError) {
+                if (mounted) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(state.message),
@@ -62,9 +69,19 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
             listener: (context, state) {
               if (state is ChildProfileFormSuccess) {
                 crudFlag = true;
+                if (mounted) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
                 _showSuccessDialog(context, widget.childData != null);
               } else if (state is ChildProfileFormDeleteSuccess) {
                 crudFlag = true;
+                if (mounted) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
 
                 sl<ChildrenCacheCubit>().remove(
                   widget.childData!.id,
@@ -77,6 +94,11 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
                   context.pop();
                 }
               } else if (state is ChildProfileFormFailure) {
+                if (mounted) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(state.message),
@@ -89,10 +111,15 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
         ],
         child: BlocBuilder<ChildProfileFormCubit, ChildProfileFormState>(
           builder: (context, state) {
+            final isLoading = state is ChildProfileFormLoading || _isSubmitting;
+
             return PopScope(
               canPop: false,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop) return;
+                if (isLoading) {
+                  return;
+                }
                 if (_currentStep > 0) {
                   setState(() {
                     _currentStep--;
@@ -110,21 +137,25 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
                       : 'Ubah Data Profil',
                   automaticallyImplyLeading:
                       !(widget.fromHome && _currentStep == 0),
-                  onBackPressed: (widget.fromHome && _currentStep == 0)
+                  onBackPressed: isLoading
                       ? null
-                      : () {
-                          if (_currentStep > 0) {
-                            setState(() {
-                              _currentStep--;
-                            });
-                          } else {
-                            context.pop();
-                          }
-                        },
+                      : ((widget.fromHome && _currentStep == 0)
+                            ? null
+                            : () {
+                                if (_currentStep > 0) {
+                                  setState(() {
+                                    _currentStep--;
+                                  });
+                                } else {
+                                  context.pop();
+                                }
+                              }),
                   actions: [
                     if (widget.childData != null)
                       TextButton(
-                        onPressed: () => _showDeleteConfirmation(context),
+                        onPressed: isLoading
+                            ? null
+                            : () => _showDeleteConfirmation(context),
                         child: Text(
                           'Hapus',
                           style: TextStyle(
@@ -177,11 +208,10 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
                     height: 50.h,
                     child: BlocBuilder<ImageUploadCubit, ImageUploadState>(
                       builder: (context, imageState) {
-                        final isLoading =
-                            state is ChildProfileFormLoading ||
-                            imageState is ImageUploadInProgress;
+                        final isButtonLoading =
+                            isLoading || imageState is ImageUploadInProgress;
                         return ElevatedButton(
-                          onPressed: isLoading
+                          onPressed: isButtonLoading
                               ? null
                               : () => _onNextStep(context),
                           style: ElevatedButton.styleFrom(
@@ -254,16 +284,36 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
         return false;
       }
       if (widget.childData == null) {
+        final prematureBirth = _step1Key.currentState?.prematureBirth;
+        if (prematureBirth == null) {
+          _showErrorSnackbar(context, "Pilih apakah anak lahir prematur");
+          return false;
+        }
         if (formState.weightKg == null) {
-          _showErrorSnackbar(context, "Berat badan saat ini harus diisi");
+          _showErrorSnackbar(context, "Berat badan harus diisi");
+          return false;
+        }
+        if (formState.weightKg! <= 0) {
+          _showErrorSnackbar(context, "Berat badan harus lebih besar dari 0");
           return false;
         }
         if (formState.heightCm == null) {
-          _showErrorSnackbar(context, "Tinggi badan saat ini harus diisi");
+          _showErrorSnackbar(context, "Tinggi badan harus diisi");
+          return false;
+        }
+        if (formState.heightCm! <= 0) {
+          _showErrorSnackbar(context, "Tinggi badan harus lebih besar dari 0");
           return false;
         }
         if (formState.headCircumferenceCm == null) {
-          _showErrorSnackbar(context, "Lingkar kepala saat ini harus diisi");
+          _showErrorSnackbar(context, "Lingkar kepala harus diisi");
+          return false;
+        }
+        if (formState.headCircumferenceCm! <= 0) {
+          _showErrorSnackbar(
+            context,
+            "Lingkar kepala harus lebih besar dari 0",
+          );
           return false;
         }
       }
@@ -336,49 +386,69 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
   }
 
   Future<void> _submitProfile(BuildContext context) async {
-    final formState = context.read<AddEditProfileCubit>().state;
-    String? objectKey;
-    final pickedFile = _step1Key.currentState?.pickedFile;
+    try {
+      setState(() {
+        _isSubmitting = true;
+      });
 
-    if (pickedFile != null) {
-      final uploadCubit = context.read<ImageUploadCubit>();
-      await uploadCubit.upload(
-        file: pickedFile,
-        category: 'child-profile',
-        ownerId: widget.childData?.id,
-      );
-      if (!context.mounted) return;
-      final st = uploadCubit.state;
-      if (st is ImageUploadError) return;
-      if (st is ImageUploadSuccess) objectKey = st.objectKey;
-    }
+      final formState = context.read<AddEditProfileCubit>().state;
+      String? objectKey;
+      final pickedFile = _step1Key.currentState?.pickedFile;
 
-    final request = ChildProfileRequestModel(
-      fullName: formState.fullName,
-      birthDate:
-          "${formState.birthDate!.day.toString().padLeft(2, '0')}-${formState.birthDate!.month.toString().padLeft(2, '0')}-${formState.birthDate!.year}",
-      gender: formState.gender,
-      photoUrl: objectKey ?? formState.photoUrl,
-      allergies: formState.allergies,
-      chronicDiseases: formState.chronicDiseases,
-      diets: formState.diets,
-      favoriteFoods: formState.favoriteFoods,
-      favoriteTextures: formState.favoriteTextures,
-      notes: formState.notes,
-    );
+      if (pickedFile != null) {
+        final uploadCubit = context.read<ImageUploadCubit>();
+        await uploadCubit.upload(
+          file: pickedFile,
+          category: 'child-profile',
+          ownerId: widget.childData?.id,
+        );
+        if (!context.mounted) return;
+        final st = uploadCubit.state;
+        if (st is ImageUploadError) {
+          if (mounted) {
+            setState(() {
+              _isSubmitting = false;
+            });
+          }
+          return;
+        }
+        if (st is ImageUploadSuccess) objectKey = st.objectKey;
+      }
 
-    if (widget.childData != null) {
-      context.read<ChildProfileFormCubit>().updateProfile(
-        widget.childData!.id,
-        request,
-      );
-    } else {
-      context.read<ChildProfileFormCubit>().submitProfile(
-        request,
-        weightKg: formState.weightKg,
+      final request = ChildProfileRequestModel(
+        fullName: formState.fullName,
+        birthDate: DateFormat('dd-MM-yyyy').format(formState.birthDate!),
+        gender: formState.gender,
+        photoUrl: objectKey ?? formState.photoUrl,
         heightCm: formState.heightCm,
+        weightKg: formState.weightKg,
         headCircumferenceCm: formState.headCircumferenceCm,
+        measuredAt: widget.childData == null
+            ? DateFormat('dd-MM-yyyy').format(DateTime.now())
+            : null,
+        allergies: formState.allergies,
+        chronicDiseases: formState.chronicDiseases,
+        diets: formState.diets,
+        favoriteFoods: formState.favoriteFoods,
+        favoriteTextures: formState.favoriteTextures,
+        notes: formState.notes,
       );
+
+      if (widget.childData != null) {
+        context.read<ChildProfileFormCubit>().updateProfile(
+          widget.childData!.id,
+          request,
+        );
+      } else {
+        context.read<ChildProfileFormCubit>().submitProfile(request);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        _showErrorSnackbar(context, e.toString());
+      }
     }
   }
 
@@ -399,76 +469,79 @@ class _AddOrEditChildProfileState extends State<AddOrEditChildProfile> {
 
     showGeneralDialog(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       barrierLabel: 'Dismiss',
       barrierColor: Colors.black54,
       transitionDuration: const Duration(milliseconds: 500),
       pageBuilder: (context, animation, secondaryAnimation) {
-        return Center(
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              margin: EdgeInsets.symmetric(horizontal: 24.w),
-              padding: EdgeInsets.fromLTRB(24.w, 40.h, 24.w, 40.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 120.w,
-                    height: 120.w,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00A735).withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 80.w,
-                        height: 80.w,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF00A735),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.check,
-                          color: Colors.white,
-                          size: 48.sp,
-                          weight: 700,
+        return PopScope(
+          canPop: false,
+          child: Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: 24.w),
+                padding: EdgeInsets.fromLTRB(24.w, 40.h, 24.w, 40.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24.r),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 120.w,
+                      height: 120.w,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00A735).withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 80.w,
+                          height: 80.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF00A735),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 48.sp,
+                            weight: 700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: 32.h),
-                  Text(
-                    isEdit
-                        ? 'Profile Berhasil Diperbarui 🎉'
-                        : 'Profile Berhasil Dibuat 🎉',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF00A735),
+                    SizedBox(height: 32.h),
+                    Text(
+                      isEdit
+                          ? 'Profile Berhasil Diperbarui 🎉'
+                          : 'Profile Berhasil Dibuat 🎉',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF00A735),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Text(
-                    isEdit
-                        ? 'Perubahan data anak telah berhasil disimpan'
-                        : 'Semua siap! Yuk, mulai pantau pertumbuhan,\nperkembangan, dan kebutuhan si kecil',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 14.sp,
-                      color: Colors.grey.shade600,
-                      height: 1.5,
-                      fontWeight: FontWeight.w400,
+                    SizedBox(height: 16.h),
+                    Text(
+                      isEdit
+                          ? 'Perubahan data anak telah berhasil disimpan'
+                          : 'Semua siap! Yuk, mulai pantau pertumbuhan,\nperkembangan, dan kebutuhan si kecil',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 14.sp,
+                        color: Colors.grey.shade600,
+                        height: 1.5,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

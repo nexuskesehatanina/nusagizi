@@ -47,3 +47,21 @@ class ContactsDeleteError extends ContactsState {
   @override
   List<Object?> get props => [message];
 }
+
+class ContactsAddLoading extends ContactsState {}
+
+class ContactsAddSuccess extends ContactsState {
+  final String contactId;
+  const ContactsAddSuccess(this.contactId);
+
+  @override
+  List<Object?> get props => [contactId];
+}
+
+class ContactsAddError extends ContactsState {
+  final String message;
+  const ContactsAddError(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

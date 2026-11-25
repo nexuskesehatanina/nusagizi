@@ -4,11 +4,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class StatusBadge extends StatelessWidget {
   final String status;
   final FontWeight fontWeight;
+  final VoidCallback? onInfoTap;
 
   const StatusBadge({
     super.key,
     required this.status,
     this.fontWeight = FontWeight.w500,
+    this.onInfoTap,
   });
 
   static Color getColorForStatus(String status) {
@@ -79,6 +81,17 @@ class StatusBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onInfoTap != null) ...[
+            SizedBox(width: 5.w),
+            GestureDetector(
+              onTap: onInfoTap,
+              child: Icon(
+                Icons.error_outline_rounded,
+                size: 12.sp,
+                color: color,
+              ),
+            ),
+          ],
         ],
       ),
     );

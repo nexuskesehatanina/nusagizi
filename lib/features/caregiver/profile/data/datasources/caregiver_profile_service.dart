@@ -24,10 +24,7 @@ class CaregiverProfileServiceImpl implements CaregiverProfileService {
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Gagal mengambil data profil'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
@@ -45,13 +42,32 @@ class CaregiverProfileServiceImpl implements CaregiverProfileService {
       }
     } on DioException catch (e) {
       throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred',
+        message: _extractErrorMessage(e, 'Gagal memperbarui profil'),
       );
     } catch (e) {
       throw ServerException(message: e.toString());
     }
+  }
+
+  String _extractErrorMessage(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final error = data['error'];
+      if (error is Map && error['message'] != null) {
+        return error['message'].toString();
+      }
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+      if (data['message'] != null) {
+        return data['message'].toString();
+      }
+    } else if (data is String && data.isNotEmpty) {
+      if (data.toLowerCase().contains('<html')) {
+        return 'Server/Gateway Error (${e.response?.statusCode ?? 'timeout'})';
+      }
+      return data;
+    }
+    return e.message ?? fallback;
   }
 }

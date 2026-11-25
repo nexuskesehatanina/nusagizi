@@ -18,7 +18,7 @@ class ChildPhotoModel extends ChildPhotoEntity {
       caption: json['caption'] as String?,
       isReviewRequired: json['is_review_required'] as bool? ?? false,
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String)
+          ? DateTime.tryParse(json['created_at'] as String)?.toLocal()
           : null,
     );
   }

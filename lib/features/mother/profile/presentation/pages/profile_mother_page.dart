@@ -12,6 +12,9 @@ import 'package:nusagizi/features/mother/profile/presentation/widgets/logout_dia
 import 'package:nusagizi/features/mother/profile/presentation/widgets/delete_account_dialog.dart';
 import 'package:nusagizi/router.dart';
 import 'package:nusagizi/core/utils/image_helper.dart';
+import 'package:nusagizi/core/di/service_locator.dart';
+import 'package:nusagizi/features/mother/profile/presentation/cubit/mother_profile_cache_cubit.dart';
+import 'package:nusagizi/features/mother/profile/domain/entities/mother_profile_entity.dart';
 
 class ProfileMotherPage extends StatelessWidget {
   const ProfileMotherPage({super.key});
@@ -122,6 +125,71 @@ class ProfileMotherPage extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                           color: Colors.grey,
                         ),
+                      ),
+                      BlocBuilder<
+                        MotherProfileCacheCubit,
+                        MotherProfileEntity?
+                      >(
+                        bloc: sl<MotherProfileCacheCubit>(),
+                        builder: (context, motherProfile) {
+                          final code = motherProfile?.friendCode;
+                          if (code == null || code.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Container(
+                            margin: EdgeInsets.only(top: 10.h),
+                            child: Material(
+                              color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(20.r),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(20.r),
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: code));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Friend Code berhasil disalin ke clipboard!',
+                                        style: TextStyle(
+                                          fontFamily: 'PlusJakartaSans',
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      backgroundColor: Color(0xFF00A735),
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 6.h,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'ID Teman: $code',
+                                        style: TextStyle(
+                                          fontFamily: 'PlusJakartaSans',
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF00A735),
+                                          letterSpacing: 1.5,
+                                        ),
+                                      ),
+                                      SizedBox(width: 6.w),
+                                      Icon(
+                                        Icons.copy_rounded,
+                                        size: 14.sp,
+                                        color: const Color(0xFF00A735),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   );

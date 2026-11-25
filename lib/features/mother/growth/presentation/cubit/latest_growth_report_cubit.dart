@@ -6,7 +6,7 @@ class LatestGrowthReportCubit extends Cubit<LatestGrowthReportState> {
   final GetLatestGrowthReportUseCase getLatestGrowthReportUseCase;
 
   LatestGrowthReportCubit({required this.getLatestGrowthReportUseCase})
-      : super(LatestGrowthReportInitial());
+    : super(LatestGrowthReportInitial());
 
   Future<void> fetchLatestGrowthReport(String childId) async {
     emit(LatestGrowthReportLoading());

@@ -13,6 +13,8 @@ import 'package:nusagizi/core/widgets/loading_ellipsis_text.dart';
 import 'package:nusagizi/router.dart';
 import 'package:nusagizi/core/layout/mother_layout_scaffold.dart';
 import 'package:nusagizi/core/utils/image_helper.dart';
+import 'package:nusagizi/core/di/service_locator.dart';
+import 'package:nusagizi/features/mother/profile/presentation/cubit/mother_profile_cache_cubit.dart';
 
 class HomeMotherPage extends StatefulWidget {
   const HomeMotherPage({super.key});
@@ -30,6 +32,7 @@ class _HomeMotherPageState extends State<HomeMotherPage> {
   @override
   void initState() {
     super.initState();
+    sl<MotherProfileCacheCubit>().fetchIfEmpty();
     _lifecycleListener = AppLifecycleListener(
       onPause: () => _wasPaused = true,
       onResume: () {

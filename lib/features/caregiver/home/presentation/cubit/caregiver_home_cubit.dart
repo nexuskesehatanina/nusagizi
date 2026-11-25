@@ -25,6 +25,7 @@ class CaregiverHomeCubit extends Cubit<CaregiverHomeState> {
               (c) => ChildHeaderModel(
                 id: c.id,
                 name: c.name,
+                birthDate: c.birthDate,
                 age: c.age,
                 imagePath: c.imagePath,
                 gender: c.gender,

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
-import '../../domain/repositories/image_upload_repository.dart';
+import 'package:nusagizi/core/services/image_upload/domain/repositories/image_upload_repository.dart';
 
 abstract class ImageStorageService {
   Future<void> putFile({
@@ -39,20 +39,46 @@ class ImageStorageServiceImpl implements ImageStorageService {
         onSendProgress: onProgress,
       );
 
-      if (response.statusCode != 200 && response.statusCode != 201) {
+      // Presigned PUT biasanya berhasil dengan 200 atau 204 tanpa body respons.
+      if (response.statusCode != 200 &&
+          response.statusCode != 201 &&
+          response.statusCode != 204) {
         throw ServerException(
-          message: 'Failed to upload image to storage: ${response.statusCode}',
+          message:
+              'Upload foto gagal. Server storage mengembalikan status '
+              '${response.statusCode ?? 'tidak diketahui'}.',
         );
       }
     } on DioException catch (e) {
-      throw ServerException(
-        message:
-            e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Unknown error occurred during upload',
-      );
+      final statusCode = e.response?.statusCode;
+      final data = e.response?.data;
+      String message;
+
+      if (data is Map) {
+        final error = data['error'];
+        if (error is Map && error['message'] is String) {
+          message = error['message'] as String;
+        } else if (error is String) {
+          message = error;
+        } else if (data['message'] is String) {
+          message = data['message'] as String;
+        } else {
+          message =
+              'Upload foto gagal${statusCode == null ? '' : ' (HTTP $statusCode)'}. '
+              'Respons server tidak dikenali.';
+        }
+      } else if (data is String && data.trim().isNotEmpty) {
+        message =
+            'Upload foto gagal${statusCode == null ? '' : ' (HTTP $statusCode)'}. ';
+      } else {
+        message =
+            'Upload foto gagal${statusCode == null ? '' : ' (HTTP $statusCode)'}. '
+            'Periksa koneksi internet atau URL upload.';
+      }
+
+      throw ServerException(message: message);
     } catch (e) {
-      throw ServerException(message: e.toString());
+      throw ServerException(message: 'Upload foto gagal: $e');
     }
   }
 }

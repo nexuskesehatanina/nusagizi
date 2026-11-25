@@ -22,13 +22,17 @@ class AddEditChildProfileStep1 extends StatefulWidget {
 class AddEditChildProfileStep1State extends State<AddEditChildProfileStep1> {
   File? pickedFile;
 
+  String? get prematureBirth => _prematureBirth;
+
+  String? _prematureBirth;
+
   Future<void> _pickImage() async {
     final xfile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       imageQuality: 80,
     );
-    if (xfile != null) {
-      if (mounted) setState(() => pickedFile = File(xfile.path));
+    if (xfile != null && mounted) {
+      setState(() => pickedFile = File(xfile.path));
     }
   }
 
@@ -172,6 +176,23 @@ class AddEditChildProfileStep1State extends State<AddEditChildProfileStep1> {
               ),
             ),
             SizedBox(height: 16.h),
+            buildLabel('Apakah anak anda lahir prematur?', isRequired: true),
+            RadioGroup<String>(
+              groupValue: _prematureBirth,
+              onChanged: (value) {
+                setState(() {
+                  _prematureBirth = value;
+                });
+              },
+              child: Row(
+                children: [
+                  buildRadioItem('Ya'),
+                  SizedBox(width: 24.w),
+                  buildRadioItem('Tidak'),
+                ],
+              ),
+            ),
+            SizedBox(height: 20.h),
             buildLabel('Berat Badan (kg)', isRequired: true),
             _buildCustomTextField(
               initialValue: initialState.weightKg?.toString() ?? '',
@@ -230,7 +251,7 @@ class AddEditChildProfileStep1State extends State<AddEditChildProfileStep1> {
   }
 
   Widget _buildCustomTextField({
-    required String initialValue,
+    String? initialValue,
     required String hintText,
     required ValueChanged<String> onChanged,
     TextInputType? keyboardType,

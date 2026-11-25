@@ -1,4 +1,4 @@
-﻿import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
 import 'package:nusagizi/core/error/failures.dart';
 import 'package:nusagizi/features/mother/social/data/datasources/social_service.dart';
@@ -30,6 +30,22 @@ class SocialRepositoryImpl implements SocialRepository {
     try {
       await remoteDataSource.deleteContact(contactId);
       return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } catch (e) {
+      return Left(ServerFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, String>> addContactByFriendCode(
+    String friendCode,
+  ) async {
+    try {
+      final contactId = await remoteDataSource.addContactByFriendCode(
+        friendCode,
+      );
+      return Right(contactId);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {

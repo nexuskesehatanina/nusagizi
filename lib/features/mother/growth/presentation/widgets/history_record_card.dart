@@ -64,13 +64,6 @@ class HistoryRecordCard extends StatelessWidget {
                 'cm',
                 Icons.height,
               ),
-              SizedBox(width: 8.w),
-              _infoBox(
-                'L.Kepala',
-                '${record.headCircumferenceCm?.toInt() ?? "-"}',
-                'cm',
-                Icons.face_outlined,
-              ),
             ],
           ),
           if (isWarning) ...[

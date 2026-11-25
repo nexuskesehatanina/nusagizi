@@ -13,6 +13,8 @@ import 'package:nusagizi/features/caregiver/home/presentation/cubit/caregiver_to
 import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_child_selector.dart';
 import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_home_header.dart';
 import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_meal_card.dart';
+import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_blocked_menu_widget.dart';
+import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_outside_age_menu_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_entity.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/entities/nutrition_today_entity.dart';
@@ -22,7 +24,8 @@ import 'package:nusagizi/core/layout/caregiver_layout_scaffold.dart';
 import 'package:nusagizi/features/caregiver/profile/presentation/cubit/caregiver_profile_cubit.dart';
 
 class HomeCaregiverPage extends StatefulWidget {
-  const HomeCaregiverPage({super.key});
+  final String? initialChildId;
+  const HomeCaregiverPage({super.key, this.initialChildId});
 
   @override
   State<HomeCaregiverPage> createState() => _HomeCaregiverPageState();
@@ -53,6 +56,13 @@ class _HomeCaregiverPageState extends State<HomeCaregiverPage> {
     context.read<CaregiverHomeCubit>().getChildrenSummary();
 
     final cache = context.read<CaregiverChildrenCacheCubit>().state;
+    if (widget.initialChildId != null && cache.isNotEmpty) {
+      final idx = cache.indexWhere((c) => c.id == widget.initialChildId);
+      if (idx != -1) {
+        _selectedChildIndex = idx;
+      }
+    }
+
     if (cache.isNotEmpty && _selectedChildIndex < cache.length) {
       context.read<CaregiverTodayMenuCubit>().fetchTodayMenu(
         cache[_selectedChildIndex].id,
@@ -286,32 +296,50 @@ class _HomeCaregiverPageState extends State<HomeCaregiverPage> {
                                 )
                               else if (menuState
                                   is CaregiverTodayMenuLoaded) ...[
-                                // Summary Card
-                                _buildSummaryCard(
-                                  childName,
-                                  '$doneCount dari $mealCount selesai',
-                                  progress,
-                                ),
-                                SizedBox(height: 16.h),
-
-                                // Shopping List
-                                if (shoppingList.isNotEmpty) ...[
-                                  _buildShoppingListCard(shoppingList, childId),
-                                  SizedBox(height: 24.h),
-                                ],
-
-                                // Meal schedule
-                                Text(
-                                  'Jadwal Makan',
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
+                                if (menuState.data.menuStatus ==
+                                    'outside_menu_age_range')
+                                  CaregiverOutsideAgeMenuWidget(
+                                    child: cache[_selectedChildIndex],
+                                    data: menuState.data,
+                                  )
+                                else if (menuState.data.menuStatus ==
+                                        'need_catatan_dokter' ||
+                                    menuState.data.menuStatus == 'refer_urgent')
+                                  CaregiverBlockedMenuWidget(
+                                    child: cache[_selectedChildIndex],
+                                    data: menuState.data,
+                                  )
+                                else ...[
+                                  // Summary Card
+                                  _buildSummaryCard(
+                                    childName,
+                                    '$doneCount dari $mealCount selesai',
+                                    progress,
                                   ),
-                                ),
-                                SizedBox(height: 16.h),
-                                _buildMenuRecipes(recipes, childId),
+                                  SizedBox(height: 16.h),
+
+                                  // Shopping List
+                                  if (shoppingList.isNotEmpty) ...[
+                                    _buildShoppingListCard(
+                                      shoppingList,
+                                      childId,
+                                    ),
+                                    SizedBox(height: 24.h),
+                                  ],
+
+                                  // Meal schedule
+                                  Text(
+                                    'Jadwal Makan',
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  _buildMenuRecipes(recipes, childId),
+                                ],
                               ],
 
                               SizedBox(height: 32.h),
@@ -468,7 +496,6 @@ class _HomeCaregiverPageState extends State<HomeCaregiverPage> {
                     ),
                     child: Row(
                       children: [
-                        Text("🛒", style: TextStyle(fontSize: 16.sp)),
                         SizedBox(width: 12.w),
                         Expanded(
                           child: Text(

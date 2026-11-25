@@ -57,4 +57,6 @@ abstract class NutritionRepository {
     String sourceRecipeId,
     DateTime date,
   );
+
+  Future<Either<Failure, void>> skipTodayMenu(DateTime targetDate);
 }

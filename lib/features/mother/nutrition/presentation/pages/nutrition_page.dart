@@ -9,6 +9,8 @@ import 'package:nusagizi/core/utils/number_extension.dart';
 import 'package:nusagizi/core/widgets/headers/appbar_action_button.dart';
 import 'package:nusagizi/core/widgets/child_picker_bottom_sheet.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/daily_menu_card.dart';
+import 'package:nusagizi/features/mother/nutrition/presentation/widgets/blocked_menu_widget.dart';
+import 'package:nusagizi/features/mother/nutrition/presentation/widgets/outside_age_menu_widget.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/nutrition_today_cubit.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/nutrition_today_state.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/recipe_completion_cubit.dart';
@@ -100,6 +102,36 @@ class _NutritionPageState extends State<NutritionPage> {
     super.dispose();
   }
 
+  void _showChildPicker(
+    BuildContext context,
+    List<ChildHeaderEntity> childrenList,
+    int validIndex,
+    Color accentColor,
+  ) {
+    showModalBottomSheet(
+      isScrollControlled: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => BlocProvider.value(
+        value: sl<ChildrenCacheCubit>(),
+        child: ChildPickerBottomSheet(
+          selectedIndex: validIndex,
+          onChildSelected: (index) {
+            setState(() {
+              _selectedChildIndex = index;
+              _showShoppingList = true;
+            });
+            _nutritionTodayCubit.fetchNutritionToday(childrenList[index].id);
+          },
+          accentColor: accentColor,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const accentColor = Color(0xFF00A735);
@@ -181,7 +213,10 @@ class _NutritionPageState extends State<NutritionPage> {
           builder: (context, childrenList) {
             if (childrenList.isEmpty) {
               return const Scaffold(
-                body: Center(child: Text('Belum ada data anak.')),
+                backgroundColor: Color(0xFFF3F4F6),
+                body: Center(
+                  child: CircularProgressIndicator(color: Color(0xFF00A735)),
+                ),
               );
             }
 
@@ -206,19 +241,67 @@ class _NutritionPageState extends State<NutritionPage> {
                       NutritionTodayState
                     >(
                       builder: (context, state) {
-                        final isGenerating =
-                            menuActionState is MenuActionGenerateLoading;
-                        bool isMenuEmpty = false;
-
-                        if (state is NutritionTodayLoaded) {
-                          if (state.data.menu == null ||
-                              state.data.menu!.recipes.isEmpty) {
-                            isMenuEmpty = true;
-                          }
-                        }
-
-                        if (isGenerating || isMenuEmpty) {
+                        if (menuActionState is MenuActionGenerateLoading) {
                           return _buildGeneratingMenuScreen();
+                        }
+                        if (state is NutritionTodayLoaded &&
+                            state.data.menuStatus == 'outside_menu_age_range') {
+                          return OutsideAgeMenuWidget(
+                            child: validChild,
+                            data: state.data,
+                            onPickerTapped: () => _showChildPicker(
+                              context,
+                              childrenList,
+                              validIndex,
+                              accentColor,
+                            ),
+                            actions: [
+                              AppbarActionButton(
+                                icon: Icons.history_rounded,
+                                onTap: () => context.goNamed(
+                                  AppRoutes.nutritionHistory.name,
+                                  extra: validChild,
+                                ),
+                              ),
+                              AppbarActionButton(
+                                icon: Icons.bookmark_border_rounded,
+                                onTap: () => context.goNamed(
+                                  AppRoutes.savedRecipe.name,
+                                  extra: validChild.id,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        if (state is NutritionTodayLoaded &&
+                            (state.data.menuStatus == 'need_catatan_dokter' ||
+                                state.data.menuStatus == 'refer_urgent')) {
+                          return BlockedMenuWidget(
+                            child: validChild,
+                            data: state.data,
+                            onPickerTapped: () => _showChildPicker(
+                              context,
+                              childrenList,
+                              validIndex,
+                              accentColor,
+                            ),
+                            actions: [
+                              AppbarActionButton(
+                                icon: Icons.history_rounded,
+                                onTap: () => context.goNamed(
+                                  AppRoutes.nutritionHistory.name,
+                                  extra: validChild,
+                                ),
+                              ),
+                              AppbarActionButton(
+                                icon: Icons.bookmark_border_rounded,
+                                onTap: () => context.goNamed(
+                                  AppRoutes.savedRecipe.name,
+                                  extra: validChild.id,
+                                ),
+                              ),
+                            ],
+                          );
                         }
 
                         return Scaffold(
@@ -228,6 +311,7 @@ class _NutritionPageState extends State<NutritionPage> {
                             accentColor: accentColor,
                             onPickerTapped: () {
                               showModalBottomSheet(
+                                isScrollControlled: true,
                                 context: context,
                                 backgroundColor: Colors.white,
                                 shape: const RoundedRectangleBorder(
@@ -700,7 +784,6 @@ class _NutritionPageState extends State<NutritionPage> {
                     ),
                     child: Row(
                       children: [
-                        Text("🛒", style: TextStyle(fontSize: 16.sp)),
                         SizedBox(width: 12.w),
                         Expanded(
                           child: Text(

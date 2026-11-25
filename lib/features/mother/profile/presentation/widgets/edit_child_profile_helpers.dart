@@ -200,60 +200,103 @@ Widget buildActionChip(String label, Color color) {
 Widget buildOtherBox(
   String hint,
   TextEditingController controller,
-  VoidCallback onChanged,
-) {
+  VoidCallback onChanged, {
+  VoidCallback? onTap,
+}) {
   return Container(
     width: double.infinity,
-    padding: EdgeInsets.all(12.w),
+    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(8.r),
-      border: Border.all(color: Colors.grey.shade200),
+      color: const Color(0xFFFFFFFFA),
+      borderRadius: BorderRadius.circular(16.r),
+      border: Border.all(color: const Color(0xFFD2D2D2), width: 1),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0x0D000000),
+          blurRadius: 10,
+          offset: Offset.zero,
+        ),
+      ],
     ),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Lainnya',
           style: TextStyle(
             fontFamily: 'PlusJakartaSans',
-            color: Colors.grey.shade600,
-            fontSize: 12.sp,
+            color: const Color(0xFF6A6A6A),
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
           ),
         ),
         SizedBox(height: 8.h),
-        TextFormField(
-          controller: controller,
-          onChanged: (val) => onChanged(),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: Colors.grey.shade400,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w500,
+        GestureDetector(
+          onTap: onTap,
+          child: CustomPaint(
+            painter: _DashedBorderPainter(
+              color: const Color(0xFF00A735),
+              strokeWidth: 1,
+              dashWidth: 6,
+              dashSpace: 6,
+              borderRadius: 8.r,
             ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 12.w,
-              vertical: 10.h,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6.r),
-              borderSide: const BorderSide(color: Color(0xFF00A735)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6.r),
-              borderSide: const BorderSide(
-                color: Color(0xFF00A735),
-                width: 1.5,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 48.w, vertical: 12.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE3F3E8),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add,
+                    color: const Color(0xFF00A735),
+                    size: 12.sp,
+                  ),
+                  SizedBox(width: 8.w),
+                  if (onTap == null)
+                    Expanded(
+                      child: TextFormField(
+                        controller: controller,
+                        onChanged: (val) => onChanged(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          color: const Color(0xFF00A735),
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: hint,
+                          hintStyle: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            color: const Color(0xFF00A735),
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          isDense: true,
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      hint,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        color: const Color(0xFF00A735),
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                ],
               ),
             ),
-          ),
-          style: TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: Colors.black87,
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -261,17 +304,79 @@ Widget buildOtherBox(
   );
 }
 
+// Custom painter for dashed border
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final double dashWidth;
+  final double dashSpace;
+  final double borderRadius;
+
+  _DashedBorderPainter({
+    required this.color,
+    required this.strokeWidth,
+    required this.dashWidth,
+    required this.dashSpace,
+    required this.borderRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          Radius.circular(borderRadius),
+        ),
+      );
+
+    final dashPath = _createDashedPath(path, dashWidth, dashSpace);
+    canvas.drawPath(dashPath, paint);
+  }
+
+  Path _createDashedPath(Path source, double dashWidth, double dashSpace) {
+    final dashedPath = Path();
+    for (final metric in source.computeMetrics()) {
+      double distance = 0.0;
+      while (distance < metric.length) {
+        final nextDistance = distance + dashWidth;
+        final extractPath = metric.extractPath(
+          distance,
+          nextDistance > metric.length ? metric.length : nextDistance,
+        );
+        dashedPath.addPath(extractPath, Offset.zero);
+        distance = nextDistance + dashSpace;
+      }
+    }
+    return dashedPath;
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 Widget buildPreferencesSection({
   required String title,
   required List<String> availableItems,
   required List<String> selectedItems,
   required bool isOtherSelected,
-  required Function(String) onItemToggled,
+  required ValueChanged<String> onItemToggled,
   required VoidCallback onOtherToggled,
   required String otherHint,
   required TextEditingController otherController,
   required VoidCallback onOtherChanged,
+  VoidCallback? onOtherTap,
 }) {
+  // Get items that are selected but not in availableItems
+  final additionalItems = selectedItems
+      .where((item) => !availableItems.contains(item))
+      .toList();
+
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -296,12 +401,25 @@ Widget buildPreferencesSection({
               () => onItemToggled(item),
             ),
           ),
+          // Display additional selected items from bottomsheet
+          ...additionalItems.map(
+            (item) => buildChip(
+              item,
+              true, // Always selected since it's in selectedItems
+              () => onItemToggled(item),
+            ),
+          ),
           buildChip('+ Lainnya', isOtherSelected, onOtherToggled),
         ],
       ),
-      if (isOtherSelected) ...[
+      if (isOtherSelected) ...[ 
         SizedBox(height: 16.h),
-        buildOtherBox(otherHint, otherController, onOtherChanged),
+        buildOtherBox(
+          otherHint,
+          otherController,
+          onOtherChanged,
+          onTap: onOtherTap,
+        ),
       ],
       SizedBox(height: 24.h),
     ],

@@ -82,23 +82,47 @@ class CaregiverHomeServiceImpl implements CaregiverHomeService {
     String date,
   ) async {
     try {
-      final res = await _dio.get(
+      final response = await _dio.get(
         '/children/$childId/nutrition-reports/today/shopping',
         queryParameters: {'date': date},
       );
-      return CaregiverTodayMenuModel.fromJson(res.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      final code = e.response?.statusCode;
-      if (code == 404) {
-        throw const ServerException(
-          message: 'Data anak atau menu tidak ditemukan.',
+
+      final data = response.data;
+      if (data is! Map) {
+        throw const FormatException(
+          'Respons menu hari ini bukan objek JSON yang valid.',
         );
       }
-      throw const ServerException(
-        message: 'Gagal mengambil data menu hari ini.',
-      );
+
+      return CaregiverTodayMenuModel.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      final responseData = e.response?.data;
+      final backendMessage = responseData is Map
+          ? responseData['message'] ??
+                (responseData['error'] is Map
+                    ? responseData['error']['message']
+                    : null)
+          : null;
+
+      final message = switch (statusCode) {
+        400 => 'ID anak atau tanggal tidak valid.',
+        401 => 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+        403 => 'Anda tidak memiliki akses ke data anak ini.',
+        500 => 'Server gagal memproses menu hari ini. Coba lagi nanti.',
+        _ =>
+          backendMessage is String && backendMessage.isNotEmpty
+              ? backendMessage
+              : e.message ?? 'Gagal mengambil data menu hari ini.',
+      };
+
+      throw ServerException(message: message);
+    } on FormatException catch (e) {
+      throw ServerException(message: e.message);
+    } on ServerException {
+      rethrow;
     } catch (e) {
-      throw ServerException(message: e.toString());
+      throw ServerException(message: 'Data menu tidak dapat diproses: $e');
     }
   }
 

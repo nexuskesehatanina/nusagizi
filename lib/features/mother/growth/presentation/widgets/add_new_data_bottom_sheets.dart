@@ -42,7 +42,7 @@ class AddNewDataBottomSheets extends StatelessWidget {
               analysesCubit.fetch(
                 childId: childId,
                 analysisType: 'weight_for_age',
-                ageRange: '0-60',
+                ageRange: '0-24',
               );
             }
           },

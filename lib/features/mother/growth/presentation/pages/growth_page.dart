@@ -12,7 +12,6 @@ import 'package:nusagizi/core/widgets/headers/appbar_action_button.dart';
 import 'package:nusagizi/core/widgets/child_picker_bottom_sheet.dart';
 import 'package:nusagizi/router.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/add_new_data_bottom_sheets.dart';
-import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_head_circumference.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_height_card.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_weight_card.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/status_card.dart';
@@ -22,7 +21,7 @@ import 'package:nusagizi/features/mother/growth/presentation/cubit/growth_analys
 import 'package:nusagizi/features/mother/growth/presentation/cubit/growth_history_cubit.dart';
 import 'package:nusagizi/features/mother/growth/presentation/cubit/growth_history_state.dart';
 
-enum GrowthTab { beratBadan, tinggiBadan, lKepala }
+enum GrowthTab { beratBadan, tinggiBadan }
 
 class GrowthPage extends StatefulWidget {
   final String? initialChildId;
@@ -41,10 +40,13 @@ class _GrowthPageState extends State<GrowthPage> {
 
   GrowthTab _activeTab = GrowthTab.beratBadan;
 
-  /// Sub-halaman di dalam tab "Berat Badan": 0=BB/U, 1=BB vs TB, 2=IMT/U
+  // Sub-halaman di dalam tab "Berat Badan": 0=BB/U, 1=BB vs TB, 2=IMT/U
   int _bbSubPage = 0;
   late final PageController _bbPageController;
   late final GoRouterDelegate _routerDelegate;
+
+  // Guard agar fetch awal cubit growth hanya dilakukan sekali saat cache children selesai di-load (cold start).
+  bool _didInitialFetch = false;
 
   @override
   void initState() {
@@ -71,6 +73,52 @@ class _GrowthPageState extends State<GrowthPage> {
     }
   }
 
+  ChildHeaderEntity _childAt(List<ChildHeaderEntity> children) =>
+      children[_selectedChildIndex.clamp(0, children.length - 1)];
+
+  List<GrowthRecord> _recordsFrom(GrowthHistoryState state) {
+    if (state is! GrowthHistoryLoaded) return const [];
+    return state.history.reversed
+        .map(
+          (item) => GrowthRecord(
+            date: item.measuredAt,
+            weight: item.weightKg ?? 0,
+            height: item.heightCm ?? 0,
+            headCircumference: item.headCircumferenceCm ?? 0,
+          ),
+        )
+        .toList();
+  }
+
+  void _openChildPicker(
+    BuildContext context,
+    List<ChildHeaderEntity> children,
+  ) {
+    showModalBottomSheet(
+      isScrollControlled: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => BlocProvider.value(
+        value: sl<ChildrenCacheCubit>(),
+        child: ChildPickerBottomSheet(
+          selectedIndex: _selectedChildIndex.clamp(0, children.length - 1),
+          onChildSelected: (index) {
+            final child = children[index];
+            setState(() => _selectedChildIndex = index);
+            context.read<LatestGrowthReportCubit>().fetchLatestGrowthReport(
+              child.id,
+            );
+            context.read<GrowthHistoryCubit>().fetchHistory(child.id);
+          },
+          accentColor: _green,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _routerDelegate.removeListener(_onRouteChanged);
@@ -78,7 +126,7 @@ class _GrowthPageState extends State<GrowthPage> {
     super.dispose();
   }
 
-  /// Refetch on return if a child page triggered a CRUD operation.
+  // Refetch on return if a child page triggered a CRUD operation.
   void _onRouteChanged() {
     if (!mounted) return;
     try {
@@ -93,7 +141,7 @@ class _GrowthPageState extends State<GrowthPage> {
     } catch (_) {}
   }
 
-  /// Fetch latest growth data for the active child.
+  // Fetch latest growth data for the active child.
   void _refetch() {
     if (!mounted) return;
     final childrenList = sl<ChildrenCacheCubit>().state;
@@ -110,7 +158,7 @@ class _GrowthPageState extends State<GrowthPage> {
     analysesCubit.fetch(
       childId: validChild.id,
       analysisType: 'weight_for_age',
-      ageRange: '0-60',
+      ageRange: '0-24',
     );
   }
 
@@ -144,7 +192,7 @@ class _GrowthPageState extends State<GrowthPage> {
               cubit.fetch(
                 childId: validChild.id,
                 analysisType: 'weight_for_age',
-                ageRange: '0-60',
+                ageRange: '0-24',
               );
             }
             return cubit;
@@ -164,140 +212,109 @@ class _GrowthPageState extends State<GrowthPage> {
           },
         ),
       ],
-      child: BlocBuilder<ChildrenCacheCubit, List<ChildHeaderEntity>>(
-        builder: (context, childrenList) {
-          if (childrenList.isEmpty) {
-            return const Scaffold(
-              body: Center(child: Text('Belum ada data anak.')),
+      child: BlocListener<ChildrenCacheCubit, List<ChildHeaderEntity>>(
+        listener: (context, childrenList) {
+          // Cold start: saat BlocProvider.create dipanggil, cache masih kosong sehingga fetch awal cubit growth ter-skip.
+          // Ketika cache selesai di-load (empty -> non-empty), lakukan fetch awal.
+          if (childrenList.isNotEmpty && !_didInitialFetch) {
+            _didInitialFetch = true;
+            context.read<LatestGrowthReportCubit>().fetchLatestGrowthReport(
+              childrenList.first.id,
             );
+            context.read<GrowthHistoryCubit>().fetchHistory(
+              childrenList.first.id,
+            );
+            context.read<GrowthAnalysesCubit>()
+              ..invalidateCache()
+              ..fetch(
+                childId: childrenList.first.id,
+                analysisType: 'weight_for_age',
+                ageRange: '0-24',
+              );
           }
+        },
+        child: BlocBuilder<ChildrenCacheCubit, List<ChildHeaderEntity>>(
+          builder: (context, childrenList) {
+            if (childrenList.isEmpty) {
+              return const ColoredBox(
+                color: _bg,
+                child: Center(child: CircularProgressIndicator(color: _green)),
+              );
+            }
 
-          final validChild = _selectedChildIndex < childrenList.length
-              ? childrenList[_selectedChildIndex]
-              : childrenList.first;
+            final validChild = _childAt(childrenList);
 
-          final validIndex = _selectedChildIndex < childrenList.length
-              ? _selectedChildIndex
-              : 0;
+            return BlocBuilder<GrowthHistoryCubit, GrowthHistoryState>(
+              builder: (context, historyState) {
+                final history = _recordsFrom(historyState);
+                final latest = history.isNotEmpty
+                    ? history.last
+                    : GrowthRecord(
+                        date: DateTime.now(),
+                        weight: 0,
+                        height: 0,
+                        headCircumference: 0,
+                      );
 
-          return BlocBuilder<GrowthHistoryCubit, GrowthHistoryState>(
-            builder: (context, historyState) {
-              List<GrowthRecord> history = [];
-              if (historyState is GrowthHistoryLoaded) {
-                // Assume newer records come first from API, so reversed for chronological chart
-                final list = historyState.history.reversed.toList();
-                history = list
-                    .map(
-                      (e) => GrowthRecord(
-                        date: e.measuredAt,
-                        weight: e.weightKg ?? 0.0,
-                        height: e.heightCm ?? 0.0,
-                        headCircumference: e.headCircumferenceCm ?? 0.0,
-                      ),
-                    )
-                    .toList();
-              }
-              final latest = history.isNotEmpty
-                  ? history.last
-                  : GrowthRecord(
-                      date: DateTime.now(),
-                      weight: 0,
-                      height: 0,
-                      headCircumference: 0,
-                    );
-
-              return Scaffold(
-                backgroundColor: _bg,
-                appBar: HeaderPrimaryFeatures(
-                  profile: validChild,
-                  accentColor: _green,
-                  onPickerTapped: () {
-                    showModalBottomSheet(
-                      context: context,
-                      backgroundColor: Colors.white,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(20),
-                        ),
-                      ),
-                      builder: (bsContext) {
-                        return BlocProvider.value(
-                          value: sl<ChildrenCacheCubit>(),
-                          child: ChildPickerBottomSheet(
-                            selectedIndex: validIndex,
-                            onChildSelected: (index) {
-                              setState(() {
-                                _selectedChildIndex = index;
-                              });
-
-                              // Gunakan variabel childrenList dari luar (BlocBuilder)
-                              final child = childrenList[index];
-
-                              // context di sini mengacu ke context milik GrowthPage
-                              context
-                                  .read<LatestGrowthReportCubit>()
-                                  .fetchLatestGrowthReport(child.id);
-                              context.read<GrowthHistoryCubit>().fetchHistory(
-                                child.id,
-                              );
-                            },
-                            accentColor: _green,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                  actions: [
-                    AppbarActionButton(
-                      icon: Icons.history_rounded,
-                      onTap: () => context.goNamed(
-                        AppRoutes.growthHistory.name,
-                        extra: validChild.id,
-                      ),
-                    ),
-                  ],
-                ),
-                body: SafeArea(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.all(16.w),
-                          child: Column(
-                            children: [
-                              SummaryCard(accentColor: _green),
-                              SizedBox(height: 16.h),
-                              _tabBar(),
-                              SizedBox(height: 16.h),
-                              _chartCard(
-                                validChild,
-                                latest,
-                                history,
-                                validChild.id,
-                              ),
-                              SizedBox(height: 16.h),
-                              const StatusCard(),
-                            ],
-                          ),
+                return Scaffold(
+                  backgroundColor: _bg,
+                  appBar: HeaderPrimaryFeatures(
+                    profile: validChild,
+                    accentColor: _green,
+                    onPickerTapped: () =>
+                        _openChildPicker(context, childrenList),
+                    actions: [
+                      AppbarActionButton(
+                        icon: Icons.history_rounded,
+                        onTap: () => context.goNamed(
+                          AppRoutes.growthHistory.name,
+                          extra: validChild.id,
                         ),
                       ),
                     ],
                   ),
-                ),
-                bottomNavigationBar: AddNewDataBottomSheets(
-                  accentColor: const Color(0xFF00A735),
-                  childId: validChild.id,
-                ),
-              );
-            },
-          );
-        },
+                  body: SafeArea(
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(16.w),
+                            child: Column(
+                              children: [
+                                SummaryCard(accentColor: _green),
+                                SizedBox(height: 16.h),
+                                _tabBar(),
+                                SizedBox(height: 16.h),
+                                _chartCard(
+                                  validChild,
+                                  latest,
+                                  history,
+                                  validChild.id,
+                                ),
+                                SizedBox(height: 16.h),
+                                const StatusCard(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  bottomNavigationBar: AddNewDataBottomSheets(
+                    accentColor: const Color(0xFF00A735),
+                    childId: validChild.id,
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _tabBar() {
-    const labels = ['Berat Badan', 'Tinggi Badan', 'L.Kepala'];
+    const labels = ['Berat Badan', 'Tinggi Badan'];
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -381,26 +398,12 @@ class _GrowthPageState extends State<GrowthPage> {
       onPageChanged: (i) => setState(() => _bbSubPage = i),
       onPrev: () {
         setState(() => _bbSubPage--);
-        _bbPageController.previousPage(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
       },
       onNext: () {
         setState(() => _bbSubPage++);
-        _bbPageController.nextPage(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
       },
     ),
     GrowthTab.tinggiBadan => ChartHeightCard(
-      profile: childProfile,
-      latest: latest,
-      history: history,
-      childId: childId,
-    ),
-    GrowthTab.lKepala => ChartHeadCircumference(
       profile: childProfile,
       latest: latest,
       history: history,

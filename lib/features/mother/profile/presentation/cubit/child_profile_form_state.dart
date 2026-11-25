@@ -6,11 +6,7 @@ class ChildProfileFormInitial extends ChildProfileFormState {}
 
 class ChildProfileFormLoading extends ChildProfileFormState {}
 
-class ChildProfileFormSuccess extends ChildProfileFormState {
-  final String childId;
-
-  ChildProfileFormSuccess({required this.childId});
-}
+class ChildProfileFormSuccess extends ChildProfileFormState {}
 
 class ChildProfileFormFailure extends ChildProfileFormState {
   final String message;

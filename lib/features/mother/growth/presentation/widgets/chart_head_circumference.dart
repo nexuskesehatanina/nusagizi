@@ -5,6 +5,7 @@ import 'package:nusagizi/features/mother/home/domain/entities/child_header_entit
 import 'package:nusagizi/features/mother/growth/data/models/bb_sub_page_config.dart';
 import 'package:nusagizi/features/mother/growth/domain/entities/growth_record_entity.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_card_common.dart';
+import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_info_bottom_sheet.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/growth_chart_content.dart';
 
 class ChartHeadCircumference extends StatelessWidget {
@@ -32,9 +33,8 @@ class ChartHeadCircumference extends StatelessWidget {
       yAxisLabel: 'L.Kepala(cm)',
       analysisType: 'head_circumference_for_age',
       childId: childId,
-      spotsBuilder: _spotsHeadCirc,
       rangeConfigs: const {
-        ChartRange.zeroToTwoMonths: ChartAxisConfig(
+        ChartRange.zeroToTwentyFourMonths: ChartAxisConfig(
           minX: 0,
           maxX: 60,
           intervalX: 10,
@@ -43,19 +43,8 @@ class ChartHeadCircumference extends StatelessWidget {
           intervalY: 5,
           xAxisLabel: 'Usia (hari)',
           isMonths: false,
-          xMultiplier: 30.0,
         ),
-        ChartRange.zeroToTwelveMonths: ChartAxisConfig(
-          minX: 1,
-          maxX: 12,
-          intervalX: 1,
-          minY: 25,
-          maxY: 55,
-          intervalY: 5,
-          xAxisLabel: 'Usia (bulan)',
-          isMonths: true,
-        ),
-        ChartRange.zeroToFiveYears: ChartAxisConfig(
+        ChartRange.twentyFourToSixtyMonths: ChartAxisConfig(
           minX: 0,
           maxX: 60,
           intervalX: 1,
@@ -71,14 +60,24 @@ class ChartHeadCircumference extends StatelessWidget {
     return ChartCardShell(
       header: Padding(
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-        child: ChartCardTitle(title: cfg.title, subtitle: cfg.subtitle),
+        child: ChartCardTitle(
+          title: cfg.title,
+          subtitle: cfg.subtitle,
+          infoContent: const ChartInfoContent(
+            title: 'Lingkar Kepala sesuai Usia (LK/U)',
+            paragraphs: [
+              'Grafik ini membandingkan lingkar kepala si kecil dengan standar WHO sesuai usianya, untuk memantau pertumbuhan otak dan perkembangan motorik.',
+            ],
+          ),
+        ),
       ),
-      chartHeight: 390.h,
+      // Tinggi card mengikuti plot yang dihitung GrowthChartContent.
       chart: Padding(
         padding: EdgeInsets.all(16.w),
         child: GrowthChartContent(
           config: cfg,
           childName: profile.name,
+          birthDate: profile.birthDate,
           accentColor: _accentColor,
         ),
       ),
@@ -86,22 +85,16 @@ class ChartHeadCircumference extends StatelessWidget {
   }
 
   /// LK/U — lingkar kepala terhadap usia
+  // ignore: unused_element
   List<FlSpot> _spotsHeadCirc(ChartRange range) => switch (range) {
-    ChartRange.zeroToTwoMonths => const [
+    ChartRange.zeroToTwentyFourMonths => const [
       FlSpot(0.0, 34.5),
       FlSpot(0.5, 36.0),
       FlSpot(1.0, 37.0),
       FlSpot(1.5, 37.8),
       FlSpot(2.0, 38.5),
     ],
-    ChartRange.zeroToTwelveMonths => const [
-      FlSpot(1, 37.0),
-      FlSpot(2, 38.5),
-      FlSpot(3, 39.8),
-      FlSpot(5, 41.8),
-      FlSpot(6, 42.5),
-    ],
-    ChartRange.zeroToFiveYears => const [
+    ChartRange.twentyFourToSixtyMonths => const [
       FlSpot(12, 46.0),
       FlSpot(24, 48.2),
       FlSpot(36, 49.5),

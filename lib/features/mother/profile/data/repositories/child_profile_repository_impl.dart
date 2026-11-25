@@ -13,12 +13,12 @@ class ChildProfileRepositoryImpl implements ChildProfileRepository {
   ChildProfileRepositoryImpl({required this.service});
 
   @override
-  Future<Either<Failure, String>> addChildProfile(
+  Future<Either<Failure, void>> addChildProfile(
     ChildProfileRequestModel data,
   ) async {
     try {
-      final childId = await service.addChildProfile(data);
-      return Right(childId);
+      await service.addChildProfile(data);
+      return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {

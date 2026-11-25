@@ -33,28 +33,41 @@ class _AddGrowthPageState extends State<AddGrowthPage> {
 
   void _submitData(BuildContext context) {
     if (_selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tanggal pengukuran wajib diisi'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showErrorSnackbar(context, 'Tanggal pengukuran wajib diisi');
       return;
     }
 
-    final double? weight = double.tryParse(_weightController.text);
-    final double? height = double.tryParse(_heightController.text);
-    final double? headCircum = double.tryParse(_headCircumController.text);
+    final weightText = _weightController.text.trim();
+    final heightText = _heightController.text.trim();
+    final headCircumText = _headCircumController.text.trim();
 
-    if (weight == null && height == null && headCircum == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Minimal isi satu data (Berat, Tinggi, atau Lingkar Kepala)',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+    if (weightText.isEmpty) {
+      _showErrorSnackbar(context, 'Berat badan harus diisi');
+      return;
+    }
+    final weight = double.tryParse(weightText);
+    if (weight == null || weight <= 0) {
+      _showErrorSnackbar(context, 'Berat badan harus lebih besar dari 0');
+      return;
+    }
+
+    if (heightText.isEmpty) {
+      _showErrorSnackbar(context, 'Tinggi badan harus diisi');
+      return;
+    }
+    final height = double.tryParse(heightText);
+    if (height == null || height <= 0) {
+      _showErrorSnackbar(context, 'Tinggi badan harus lebih besar dari 0');
+      return;
+    }
+
+    if (headCircumText.isEmpty) {
+      _showErrorSnackbar(context, 'Lingkar kepala harus diisi');
+      return;
+    }
+    final headCircum = double.tryParse(headCircumText);
+    if (headCircum == null || headCircum <= 0) {
+      _showErrorSnackbar(context, 'Lingkar kepala harus lebih besar dari 0');
       return;
     }
 
@@ -66,6 +79,12 @@ class _AddGrowthPageState extends State<AddGrowthPage> {
         heightCm: height,
         headCircumferenceCm: headCircum,
       ),
+    );
+  }
+
+  void _showErrorSnackbar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 

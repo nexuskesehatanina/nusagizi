@@ -48,7 +48,6 @@ import 'package:nusagizi/features/mother/nutrition/presentation/pages/all_menu_p
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/history_menu_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/nutrition_history_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/recipe_detail_page.dart';
-import 'package:nusagizi/features/mother/nutrition/presentation/pages/checkout_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/saved_recipe_page.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/pages/shopping_list_page.dart';
 import 'package:nusagizi/features/mother/home/presentation/pages/notification_page.dart';
@@ -127,7 +126,6 @@ enum AppRoutes {
   shoppingList,
   savedRecipe,
   recipeDetail,
-  checkout,
   notification,
   editProfile,
   changePassword,
@@ -161,9 +159,16 @@ class AppRouter {
   static final RouteObserver<ModalRoute<void>> rootRouteObserver =
       RouteObserver<ModalRoute<void>>();
 
-  AppRouter({required this.authBloc});
+  AppRouter({required this.authBloc}) {
+    _instance = this;
+  }
 
-  GoRouter get router => GoRouter(
+  static AppRouter? _instance;
+  static AppRouter get instance => _instance!;
+
+  GoRouter? _router;
+
+  GoRouter get router => _router ??= GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     observers: [rootRouteObserver],
@@ -243,7 +248,7 @@ class AppRouter {
       return null;
     },
     routes: [
-      // ── Auth & Onboarding
+      // â”€â”€ Auth & Onboarding
       GoRoute(
         path: '/splash',
         name: AppRoutes.splash.name,
@@ -296,7 +301,7 @@ class AppRouter {
         ],
       ),
 
-      // ── Bottom Navigation Bar (Mother)
+      // â”€â”€ Bottom Navigation Bar (Mother)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             MotherLayoutScaffold(navigationShell: navigationShell),
@@ -319,7 +324,7 @@ class AppRouter {
                   child: const HomeMotherPage(),
                 ),
                 routes: [
-                  // ── Fitur: Notifikasi
+                  // â”€â”€ Fitur: Notifikasi
                   GoRoute(
                     path: 'notification',
                     name: AppRoutes.notification.name,
@@ -327,7 +332,7 @@ class AppRouter {
                     builder: (context, state) => const NotificationPage(),
                   ),
 
-                  // ── Fitur: Tumbuh (Growth)
+                  // â”€â”€ Fitur: Tumbuh (Growth)
                   GoRoute(
                     path: 'growth',
                     name: AppRoutes.growth.name,
@@ -360,7 +365,7 @@ class AppRouter {
                     ],
                   ),
 
-                  // ── Fitur: Kembang (Development)
+                  // â”€â”€ Fitur: Kembang (Development)
                   GoRoute(
                     path: 'development',
                     name: AppRoutes.development.name,
@@ -448,7 +453,7 @@ class AppRouter {
                     ],
                   ),
 
-                  // ── Fitur: Gizi (Nutrition)
+                  // â”€â”€ Fitur: Gizi (Nutrition)
                   GoRoute(
                     path: 'nutrition',
                     name: AppRoutes.nutrition.name,
@@ -519,25 +524,6 @@ class AppRouter {
                           final recipeId = state.extra as String?;
                           return RecipeDetailPage(recipeId: recipeId);
                         },
-                        routes: [
-                          GoRoute(
-                            path: 'checkout',
-                            name: AppRoutes.checkout.name,
-                            parentNavigatorKey: _rootNavigatorKey,
-                            builder: (context, state) {
-                              final extra = state.extra;
-                              final arguments = extra is CheckoutPageArguments
-                                  ? extra
-                                  : CheckoutPageArguments(
-                                      menuName: extra as String? ?? 'Ayam Bumbu Kuning',
-                                    );
-                              return CheckoutPage(
-                                menuName: arguments.menuName,
-                                imageUrl: arguments.imageUrl,
-                              );
-                            },
-                          ),
-                        ],
                       ),
                     ],
                   ),
@@ -828,7 +814,7 @@ class AppRouter {
         ],
       ),
 
-      // ── Bottom Navigation Bar (Caregiver)
+      // â”€â”€ Bottom Navigation Bar (Caregiver)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             CaregiverLayoutScaffold(navigationShell: navigationShell),
@@ -838,25 +824,33 @@ class AppRouter {
               GoRoute(
                 path: '/home-caregiver',
                 name: AppRoutes.homeCaregiver.name,
-                builder: (context, state) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider(
-                      create: (_) => sl<CaregiverChildrenCacheCubit>(),
-                    ),
-                    BlocProvider(
-                      create: (_) =>
-                          sl<CaregiverHomeCubit>()..getChildrenSummary(),
-                    ),
-                    BlocProvider(create: (_) => sl<CaregiverTodayMenuCubit>()),
-                    BlocProvider(
-                      create: (_) => sl<CaregiverRecipeCompletionCubit>(),
-                    ),
-                    BlocProvider(
-                      create: (_) => sl<CaregiverProfileCubit>()..loadProfile(),
-                    ),
-                  ],
-                  child: const HomeCaregiverPage(),
-                ),
+                builder: (context, state) {
+                  final childId = state.extra is String
+                      ? state.extra as String
+                      : null;
+                  return MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) => sl<CaregiverChildrenCacheCubit>(),
+                      ),
+                      BlocProvider(
+                        create: (_) =>
+                            sl<CaregiverHomeCubit>()..getChildrenSummary(),
+                      ),
+                      BlocProvider(
+                        create: (_) => sl<CaregiverTodayMenuCubit>(),
+                      ),
+                      BlocProvider(
+                        create: (_) => sl<CaregiverRecipeCompletionCubit>(),
+                      ),
+                      BlocProvider(
+                        create: (_) =>
+                            sl<CaregiverProfileCubit>()..loadProfile(),
+                      ),
+                    ],
+                    child: HomeCaregiverPage(initialChildId: childId),
+                  );
+                },
                 routes: [
                   GoRoute(
                     path: 'notification',

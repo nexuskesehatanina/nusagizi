@@ -20,4 +20,9 @@ class AppVectors {
   static const String noteUnselected = '${basePath}note_unselected$format';
   static const String caregiverEmptyChild =
       '${basePath}caregiver_empty_child$format';
+  static const String google = '${basePath}google$format';
+  static const String childReferUrgent = '${basePath}child_refer_urgent$format';
+  static const String childNeedNotes = '${basePath}child_need_notes$format';
+  static const String childAgeOutofrange =
+      '${basePath}child_age_outofrange$format';
 }

@@ -45,7 +45,8 @@ class _AllMenuPageState extends State<AllMenuPage> {
           BlocListener<MenuActionCubit, MenuActionState>(
             bloc: sl<MenuActionCubit>(),
             listener: (context, state) {
-              if (state is MenuActionGenerateSuccess) {
+              if (state is MenuActionGenerateSuccess ||
+                  state is MenuActionSkipSuccess) {
                 context.pop(true);
               }
             },
@@ -64,7 +65,8 @@ class _AllMenuPageState extends State<AllMenuPage> {
           bloc: sl<MenuActionCubit>(),
           builder: (context, actionState) {
             if (actionState is MenuActionGenerateLoading ||
-                actionState is MenuActionGenerateSuccess) {
+                actionState is MenuActionGenerateSuccess ||
+                actionState is MenuActionSkipLoading) {
               return Scaffold(
                 backgroundColor: const Color(0xFFF3F4F6),
                 body: Center(
@@ -74,7 +76,9 @@ class _AllMenuPageState extends State<AllMenuPage> {
                       const CircularProgressIndicator(color: Color(0xFF00A735)),
                       SizedBox(height: 24.h),
                       Text(
-                        "menu baru sedang di generate....",
+                        actionState is MenuActionSkipLoading
+                            ? 'Menu hari ini sedang dilewati...'
+                            : 'Menu baru sedang di-generate...',
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize: 16.sp,
@@ -151,10 +155,9 @@ class _AllMenuPageState extends State<AllMenuPage> {
                                         is RecipeCompletionLoading ||
                                     completionState is RecipeCompletionSuccess;
 
-                                final isCompletedInServer = state.menu.recipes
-                                    .any((r) => r.portionsConsumed > 0);
+                                final canSkipDay = state.canSkipDay;
 
-                                if (isCompletedLocally || isCompletedInServer) {
+                                if (isCompletedLocally || !canSkipDay) {
                                   return Padding(
                                     padding: EdgeInsets.only(bottom: 24.h),
                                     child: Container(
@@ -286,11 +289,9 @@ class _AllMenuPageState extends State<AllMenuPage> {
                                           width: double.infinity,
                                           child: ElevatedButton.icon(
                                             onPressed: () {
-                                              if (widget.childId != null &&
-                                                  widget.reportId != null) {
-                                                sl<MenuActionCubit>()
-                                                    .generateMenu();
-                                              }
+                                              sl<MenuActionCubit>().skipTodayMenu(
+                                                state.menu.createdAt,
+                                              );
                                             },
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: const Color(

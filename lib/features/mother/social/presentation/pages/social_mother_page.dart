@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:image/image.dart' as img;
@@ -20,7 +20,6 @@ import 'package:nusagizi/features/mother/social/presentation/cubit/create_child_
 import 'package:nusagizi/core/utils/image_helper.dart';
 import 'package:nusagizi/features/mother/social/presentation/cubit/retake_photo_cubit.dart';
 import 'package:nusagizi/features/mother/social/presentation/cubit/retake_photo_state.dart';
-// import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 class SocialMotherPage extends StatefulWidget {
   final String? retakeUrl;
@@ -44,6 +43,7 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
   XFile? _capturedImage;
   bool _isCameraInitialized = false;
   final TextEditingController _captionController = TextEditingController();
+  late final ContactsCubit _contactsCubit;
 
   /// Mengaktifkan kembali sensor kamera saat modal/halaman lain ditutup,
   /// karena plugin camera sering membeku saat kehilangan fokus.
@@ -58,6 +58,7 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
   @override
   void initState() {
     super.initState();
+    _contactsCubit = sl<ContactsCubit>()..fetchContacts();
     sl<ChildrenCacheCubit>().fetchIfEmpty();
     _lifecycleListener = AppLifecycleListener(
       onInactive: () {
@@ -158,6 +159,7 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
       }
     }
     _captionController.dispose();
+    _contactsCubit.close();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       hideMotherNavBarNotifier.value = false;
     });
@@ -168,7 +170,7 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => sl<ContactsCubit>()..fetchContacts()),
+        BlocProvider.value(value: _contactsCubit),
         BlocProvider.value(value: sl<ChildrenCacheCubit>()),
         BlocProvider(create: (context) => sl<CreateChildPhotoCubit>()),
         BlocProvider(create: (context) => sl<RetakePhotoCubit>()),
@@ -330,16 +332,23 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
           // Friends Chip
           GestureDetector(
             onTap: () {
+              _cameraController?.pausePreview();
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
                 useRootNavigator: true,
                 backgroundColor: Colors.transparent,
-                builder: (context) => const FractionallySizedBox(
+                builder: (context) => FractionallySizedBox(
                   heightFactor: 0.95,
-                  child: SocialFriendsBottomSheet(),
+                  child: SocialFriendsBottomSheet(
+                    contactsCubit: _contactsCubit,
+                  ),
                 ),
-              ).then((_) => _onModalClosed());
+              ).then((_) {
+                _cameraController?.resumePreview();
+                _onModalClosed();
+                _contactsCubit.fetchContacts();
+              });
             },
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
@@ -770,10 +779,13 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
     }
 
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         if (widget.retakeUrl != null) return;
-        showModalBottomSheet(
-          context: context,
+        await _cameraController?.pausePreview();
+        if (!mounted) return;
+        final ctx = context; // safe: captured after mounted check
+        await showModalBottomSheet<void>(
+          context: ctx, // ignore: use_build_context_synchronously
           isScrollControlled: true,
           useRootNavigator: true,
           backgroundColor: Colors.transparent,
@@ -781,7 +793,9 @@ class _SocialMotherPageState extends State<SocialMotherPage> {
             heightFactor: 0.95,
             child: GalleryBottomSheet(),
           ),
-        ).then((_) => _onModalClosed());
+        );
+        await _cameraController?.resumePreview();
+        _onModalClosed();
       },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),

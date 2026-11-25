@@ -114,23 +114,42 @@ class CaregiverShoppingListCubit
 
       final result = await swapIngredientUseCase(requests);
 
-      result.fold((failure) {
-        if (isClosed) return;
-        if (state is CaregiverShoppingListLoaded) {
-          // Copy current map and revert swap loading state
-          final revertedMap = Map<String, bool>.from(
-            (state as CaregiverShoppingListLoaded).swapLoadingMap,
-          )..[swapKey] = false;
+      result.fold(
+        (failure) {
+          if (isClosed) return;
+          if (state is CaregiverShoppingListLoaded) {
+            // Copy current map and revert swap loading state
+            final revertedMap = Map<String, bool>.from(
+              (state as CaregiverShoppingListLoaded).swapLoadingMap,
+            )..[swapKey] = false;
 
-          // Emit new state with updated swap loading map
-          emit(
-            (state as CaregiverShoppingListLoaded).copyWith(
-              swapLoadingMap: revertedMap,
-              swapErrorMessage: failure.message,
-            ),
-          );
-        }
-      }, (_) async => await fetchCaregiverDailyShop());
+            // Emit new state with updated swap loading map
+            emit(
+              (state as CaregiverShoppingListLoaded).copyWith(
+                swapLoadingMap: revertedMap,
+                swapErrorMessage: failure.message,
+              ),
+            );
+          }
+        },
+        (_) {
+          if (isClosed) return;
+          if (state is CaregiverShoppingListLoaded) {
+            final revertedMap = Map<String, bool>.from(
+              (state as CaregiverShoppingListLoaded).swapLoadingMap,
+            )..[swapKey] = false;
+
+            emit(
+              (state as CaregiverShoppingListLoaded).copyWith(
+                swapLoadingMap: revertedMap,
+                clearSwapError: true,
+                isSwapSuccess: true,
+                swappedChildName: firstItem.childName,
+              ),
+            );
+          }
+        },
+      );
     }
   }
 

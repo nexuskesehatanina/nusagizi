@@ -1,4 +1,4 @@
-﻿import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart';
 import 'package:nusagizi/core/error/failures.dart';
 import 'package:nusagizi/features/mother/social/domain/entities/contact_entity.dart';
 import 'package:nusagizi/features/mother/social/domain/entities/child_photo_entity.dart';
@@ -8,6 +8,9 @@ import 'package:nusagizi/features/mother/social/data/models/review_child_photo_r
 abstract class SocialRepository {
   Future<Either<Failure, List<ContactEntity>>> getContacts();
   Future<Either<Failure, void>> deleteContact(String contactId);
+
+  Future<Either<Failure, String>> addContactByFriendCode(String friendCode);
+
   Future<Either<Failure, List<ChildPhotoEntity>>> getOwnChildPhotos([
     String? childId,
   ]);

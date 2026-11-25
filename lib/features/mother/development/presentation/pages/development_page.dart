@@ -136,6 +136,7 @@ class _DevelopmentPageState extends State<DevelopmentPage> {
                 profile: validChild,
                 onPickerTapped: () {
                   showModalBottomSheet(
+                    isScrollControlled: true,
                     context: context,
                     backgroundColor: Colors.white,
                     shape: const RoundedRectangleBorder(

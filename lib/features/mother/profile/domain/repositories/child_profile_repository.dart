@@ -5,9 +5,7 @@ import 'package:nusagizi/features/mother/profile/domain/entities/child_profile_e
 import 'package:nusagizi/features/mother/profile/domain/entities/child_entity.dart';
 
 abstract class ChildProfileRepository {
-  Future<Either<Failure, String>> addChildProfile(
-    ChildProfileRequestModel data,
-  );
+  Future<Either<Failure, void>> addChildProfile(ChildProfileRequestModel data);
   Future<Either<Failure, void>> updateChildProfile(
     String childId,
     ChildProfileRequestModel data,

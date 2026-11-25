@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:nusagizi/core/utils/number_extension.dart';
 import 'package:nusagizi/core/di/service_locator.dart';
 import 'package:nusagizi/core/widgets/headers/header_basic.dart';
@@ -10,11 +8,9 @@ import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_detail
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/recipe_detail_cubit.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/recipe_detail_state.dart';
 import 'package:nusagizi/core/utils/image_helper.dart';
-import 'package:nusagizi/router.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/recipe_fallback_image.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/recipe_ingredients.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/recipe_steps.dart';
-import 'package:nusagizi/features/mother/nutrition/presentation/pages/checkout_page.dart';
 
 class RecipeDetailPage extends StatefulWidget {
   final String? recipeId;
@@ -115,24 +111,17 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 : state is BookmarkSuccess
                 ? state.recipeDetail
                 : (state as BookmarkError).recipeDetail;
-            return Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildHeader(data),
-                        _buildNutritionInfo(data),
-                        RecipeIngredients(data: data),
-                        RecipeSteps(data: data),
-                        SizedBox(height: 16.h),
-                      ],
-                    ),
-                  ),
-                ),
-                _buildOrderButton(context, data),
-              ],
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(data),
+                  _buildNutritionInfo(data),
+                  RecipeIngredients(data: data),
+                  RecipeSteps(data: data),
+                  SizedBox(height: 16.h),
+                ],
+              ),
             );
           }
 
@@ -147,64 +136,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildOrderButton(BuildContext context, RecipeDetailEntity data) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: const Color(0xFF00A735),
-        borderRadius: BorderRadius.circular(8.r),
-        child: InkWell(
-          onTap: () => context.pushNamed(
-            AppRoutes.checkout.name,
-            extra: CheckoutPageArguments(
-              menuName: data.name,
-              imageUrl: data.imageUrl,
-            ),
-          ),
-          borderRadius: BorderRadius.circular(8.r),
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 16.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/vectors/delivery_truck.svg',
-                  width: 20.w,
-                  height: 20.h,
-                  colorFilter: const ColorFilter.mode(
-                    Color(0xFFFFFFFA),
-                    BlendMode.srcIn,
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  'Pesan Sekarang',
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFFFFFFA),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

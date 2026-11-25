@@ -553,7 +553,7 @@ class _Section5ClinicalSettingsState extends State<Section5ClinicalSettings> {
   void _showLimitBottomSheet({
     required BuildContext context,
     required String title,
-    required Function(String) onSelected,
+    required ValueChanged<String> onSelected,
   }) {
     showModalBottomSheet(
       context: context,

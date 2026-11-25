@@ -9,6 +9,8 @@ import 'package:nusagizi/features/mother/nutrition/presentation/cubit/shopping_l
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/shopping_list_state.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/widgets/swap_bottom_sheet_content.dart';
 import 'package:nusagizi/core/widgets/child_avatar.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nusagizi/router.dart';
 
 class ShoppingListPage extends StatefulWidget {
   const ShoppingListPage({super.key});
@@ -88,16 +90,39 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           subtitle: "1 Agustus 2026",
         ),
         body: BlocConsumer<ShoppingListCubit, ShoppingListState>(
-          listenWhen: (previous, current) =>
-              current is ShoppingListLoaded &&
-              current.swapErrorMessage != null &&
-              (previous is! ShoppingListLoaded ||
-                  previous.swapErrorMessage != current.swapErrorMessage),
+          listenWhen: (previous, current) {
+            if (current is ShoppingListLoaded) {
+              if (current.swapErrorMessage != null &&
+                  (previous is! ShoppingListLoaded ||
+                      previous.swapErrorMessage != current.swapErrorMessage)) {
+                return true;
+              }
+              if (current.isSwapSuccess &&
+                  (previous is! ShoppingListLoaded ||
+                      !previous.isSwapSuccess)) {
+                return true;
+              }
+            }
+            return false;
+          },
           listener: (context, state) {
-            if (state is ShoppingListLoaded && state.swapErrorMessage != null) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.swapErrorMessage!)));
+            if (state is ShoppingListLoaded) {
+              if (state.swapErrorMessage != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.swapErrorMessage!)),
+                );
+              } else if (state.isSwapSuccess) {
+                crudFlag = true;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Bahan berhasil ditukar!"),
+                    backgroundColor: Color(0xFF00A735),
+                  ),
+                );
+
+                context.goNamed(AppRoutes.nutrition.name);
+              }
             }
           },
           builder: (context, state) {

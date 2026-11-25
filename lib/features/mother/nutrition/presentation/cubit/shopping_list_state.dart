@@ -20,12 +20,16 @@ class ShoppingListLoaded extends ShoppingListState {
   // key: recipeId_slot, value: true if loading
   final Map<String, bool> swapLoadingMap;
   final String? swapErrorMessage;
+  final bool isSwapSuccess;
+  final String? swappedChildName;
 
   const ShoppingListLoaded({
     required this.groups,
     required this.checkedMap,
     this.swapLoadingMap = const {},
     this.swapErrorMessage,
+    this.isSwapSuccess = false,
+    this.swappedChildName,
   });
 
   ShoppingListLoaded copyWith({
@@ -34,6 +38,8 @@ class ShoppingListLoaded extends ShoppingListState {
     Map<String, bool>? swapLoadingMap,
     String? swapErrorMessage,
     bool clearSwapError = false,
+    bool isSwapSuccess = false,
+    String? swappedChildName,
   }) {
     return ShoppingListLoaded(
       groups: groups ?? this.groups,
@@ -42,6 +48,8 @@ class ShoppingListLoaded extends ShoppingListState {
       swapErrorMessage: clearSwapError
           ? null
           : swapErrorMessage ?? this.swapErrorMessage,
+      isSwapSuccess: isSwapSuccess,
+      swappedChildName: swappedChildName ?? this.swappedChildName,
     );
   }
 
@@ -51,6 +59,8 @@ class ShoppingListLoaded extends ShoppingListState {
     checkedMap,
     swapLoadingMap,
     swapErrorMessage,
+    isSwapSuccess,
+    swappedChildName,
   ];
 }
 

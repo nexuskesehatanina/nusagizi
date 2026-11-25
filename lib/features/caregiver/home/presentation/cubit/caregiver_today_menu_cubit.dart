@@ -47,10 +47,13 @@ class CaregiverTodayMenuCubit extends Cubit<CaregiverTodayMenuState> {
       final updatedMenu = DailyMenuEntity(
         id: currentMenu.id,
         createdAt: currentMenu.createdAt,
+        canSkipDay: currentMenu.canSkipDay,
         recipes: updatedRecipes,
       );
 
       final updatedData = CaregiverTodayMenuEntity(
+        menuStatus: loadedState.data.menuStatus,
+        message: loadedState.data.message,
         menu: updatedMenu,
         shoppingList: loadedState.data.shoppingList,
       );

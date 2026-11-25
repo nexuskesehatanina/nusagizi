@@ -3,6 +3,7 @@ import 'package:nusagizi/core/error/exceptions.dart';
 import 'package:nusagizi/core/error/failures.dart';
 import 'package:nusagizi/features/mother/profile/data/datasources/mother_profile_service.dart';
 import 'package:nusagizi/features/mother/profile/data/models/checkin_token_model.dart';
+import 'package:nusagizi/features/mother/profile/domain/entities/mother_profile_entity.dart';
 import 'package:nusagizi/features/mother/profile/domain/repositories/mother_profile_repository.dart';
 
 class MotherProfileRepositoryImpl implements MotherProfileRepository {
@@ -16,6 +17,18 @@ class MotherProfileRepositoryImpl implements MotherProfileRepository {
   ) async {
     try {
       final result = await service.generateCheckinToken(childId);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } catch (e) {
+      return Left(ServerFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, MotherProfileEntity>> getMotherProfile() async {
+    try {
+      final result = await service.getMotherProfile();
       return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));

@@ -18,6 +18,9 @@ class NutritionTodayShoppingItem extends Equatable {
 
 class NutritionTodayEntity extends Equatable {
   final String id;
+  final int? ageMonths;
+  final String menuStatus;
+  final String? message;
   final double calories;
   final double targetCalories;
   final double protein;
@@ -32,6 +35,9 @@ class NutritionTodayEntity extends Equatable {
 
   const NutritionTodayEntity({
     required this.id,
+    this.ageMonths,
+    required this.menuStatus,
+    this.message,
     required this.calories,
     required this.targetCalories,
     required this.protein,
@@ -48,6 +54,9 @@ class NutritionTodayEntity extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    ageMonths,
+    menuStatus,
+    message,
     calories,
     targetCalories,
     protein,

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nusagizi/features/mother/profile/presentation/widgets/edit_child_profile_helpers.dart';
 import 'package:nusagizi/features/mother/profile/presentation/cubit/add_edit_profile_cubit.dart';
+import 'package:nusagizi/features/mother/note/presentation/widgets/add_priority_bottom_sheet.dart';
 
 class AddEditChildProfileStep3 extends StatefulWidget {
   const AddEditChildProfileStep3({super.key});
@@ -13,6 +14,88 @@ class AddEditChildProfileStep3 extends StatefulWidget {
 }
 
 class _AddEditChildProfileStep3State extends State<AddEditChildProfileStep3> {
+  // Static data for ingredients
+  static const _ingredientCategories = [
+    'Protein',
+    'Karbo',
+    'Sayur',
+    'Buah',
+    'Lemak',
+  ];
+
+  static const _ingredientItemsByCategory = {
+    'Protein': [
+      'Ayam',
+      'Ikan lele',
+      'Ikan mas',
+      'Ikan mujahir',
+      'Ikan nila',
+      'Ikan patin',
+      'Ikan sarden',
+      'Ikan teri',
+      'Tahu',
+      'Telur ayam',
+      'Tempe',
+      'Udang',
+    ],
+    'Karbo': [
+      'Beras putih',
+      'Beras jagung kuning',
+      'Beras ketan',
+      'Beras merah',
+      'Kentang',
+      'Singkong',
+      'Ubi jalar',
+      'Ubi jalar merah',
+      'Ubi jalar putih',
+      'Ubi jalar ungu',
+    ],
+    'Sayur': [
+      'Bayam',
+      'Brokoli',
+      'Buncis',
+      'Daun singkong',
+      'Jagung manis',
+      'Kangkung',
+      'Kol',
+      'Labu kuning',
+      'Labu siam',
+      'Lobak',
+      'Mentimun',
+      'Oyong',
+      'Pakcoy',
+      'Sawi',
+      'Tauge',
+      'Terong',
+      'Tomat',
+      'Wortel',
+    ],
+    'Buah': [
+      'Alpukat',
+      'Apel',
+      'Buah naga',
+      'Jambu biji',
+      'Jeruk manis',
+      'Mangga',
+      'Melon',
+      'Nanas',
+      'Nangka',
+      'Pepaya',
+      'Pisang',
+      'Salak',
+      'Semangka',
+    ],
+    'Lemak': ['Minyak goreng', 'Minyak kelapa', 'Minyak zaitun', 'Santan'],
+  };
+
+  static const _allTeksturItems = [
+    'Bubur halus',
+    'Makanan lembut',
+    'Potongan kecil',
+    'Finger food',
+    'Makanan Keluarga',
+  ];
+
   final List<String> _makananFavorit = [
     'Ayam',
     'Telur',
@@ -76,6 +159,51 @@ class _AddEditChildProfileStep3State extends State<AddEditChildProfileStep3> {
     super.dispose();
   }
 
+  void _showMakananFavoritBottomSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddPriorityBottomSheet.ingredients(
+        title: 'Pilih Makanan Favorit',
+        description: 'Pilih makanan yang disukai anak',
+        categories: _ingredientCategories,
+        categoryItems: _ingredientItemsByCategory,
+        initialCategory: _ingredientCategories.first,
+        onCategoryChanged: (_) {},
+        onAdd: (item) {
+          setState(() {
+            if (!_selectedMakanan.contains(item.name)) {
+              _selectedMakanan.add(item.name);
+            }
+          });
+          _updateCubit();
+        },
+      ),
+    );
+  }
+
+  void _showTeksturFavoritBottomSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddPriorityBottomSheet.prohibitedCookingMethods(
+        title: 'Pilih Tekstur Favorit',
+        description: 'Pilih tekstur yang disukai anak',
+        restrictionItems: _allTeksturItems,
+        onAdd: (item) {
+          setState(() {
+            if (!_selectedTekstur.contains(item.restrictionName)) {
+              _selectedTekstur.add(item.restrictionName);
+            }
+          });
+          _updateCubit();
+        },
+      ),
+    );
+  }
+
   void _updateCubit() {
     final cubit = context.read<AddEditProfileCubit>();
 
@@ -131,9 +259,10 @@ class _AddEditChildProfileStep3State extends State<AddEditChildProfileStep3> {
               });
               _updateCubit();
             },
-            otherHint: 'Contoh: kentang, ubi',
+            otherHint: 'Tambah Makanan Favorit',
             otherController: _otherMakananCtrl,
             onOtherChanged: _updateCubit,
+            onOtherTap: _showMakananFavoritBottomSheet,
           ),
           buildPreferencesSection(
             title: 'Tekstur Favorit',
@@ -156,9 +285,10 @@ class _AddEditChildProfileStep3State extends State<AddEditChildProfileStep3> {
               });
               _updateCubit();
             },
-            otherHint: 'Contoh: Makanan keluarga',
+            otherHint: 'Tambah Tekstur Favorit',
             otherController: _otherTeksturCtrl,
             onOtherChanged: _updateCubit,
+            onOtherTap: _showTeksturFavoritBottomSheet,
           ),
           Text(
             'Catatan Khusus',

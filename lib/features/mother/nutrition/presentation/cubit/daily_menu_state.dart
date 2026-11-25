@@ -14,11 +14,12 @@ class DailyMenuLoading extends DailyMenuState {}
 
 class DailyMenuLoaded extends DailyMenuState {
   final DailyMenuEntity menu;
+  final bool canSkipDay;
 
-  const DailyMenuLoaded(this.menu);
+  const DailyMenuLoaded(this.menu, {this.canSkipDay = true});
 
   @override
-  List<Object?> get props => [menu];
+  List<Object?> get props => [menu, canSkipDay];
 }
 
 class DailyMenuError extends DailyMenuState {

@@ -295,13 +295,17 @@ class _AddPriorityBottomSheetState extends State<AddPriorityBottomSheet> {
   Widget _buildDescription() {
     return Padding(
       padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 0),
-      child: Text(
-        widget.description,
-        style: TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFF909090),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          widget.description,
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w400,
+            color: const Color(0xFF909090),
+          ),
         ),
       ),
     );

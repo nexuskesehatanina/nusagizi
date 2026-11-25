@@ -13,6 +13,10 @@ class MenuActionGenerateLoading extends MenuActionState {}
 
 class MenuActionGenerateSuccess extends MenuActionState {}
 
+class MenuActionSkipLoading extends MenuActionState {}
+
+class MenuActionSkipSuccess extends MenuActionState {}
+
 class MenuActionReuseLoading extends MenuActionState {}
 
 class MenuActionReuseSuccess extends MenuActionState {}

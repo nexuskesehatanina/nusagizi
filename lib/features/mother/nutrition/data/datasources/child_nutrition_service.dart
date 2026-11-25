@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
 import 'package:nusagizi/core/utils/date_helper.dart';
 import 'package:nusagizi/features/mother/nutrition/data/models/daily_menu_model.dart';
@@ -44,6 +45,8 @@ abstract class ChildNutritionService {
     String sourceRecipeId,
     DateTime date,
   );
+
+  Future<void> skipTodayMenu(DateTime targetDate);
 }
 
 class ChildNutritionServiceImpl implements ChildNutritionService {
@@ -320,8 +323,8 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
   Future<void> generateMenu(DateTime date) async {
     try {
       final response = await dio.post(
-        '/menu/generate',
-        data: {'start_date': DateHelper.toApiDate(date)},
+        '/menu/generate/from-child',
+        data: {'start_date': DateFormat('dd-MM-yyyy').format(date)},
       );
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw const ServerException(message: 'Gagal merakit menu baru');
@@ -355,6 +358,31 @@ class ChildNutritionServiceImpl implements ChildNutritionService {
       );
       if (response.statusCode != 200) {
         throw const ServerException(message: 'Gagal menggunakan resep ini');
+      }
+    } on DioException catch (e) {
+      String message = 'Terjadi kesalahan jaringan';
+      if (e.response != null && e.response?.data != null) {
+        try {
+          message = e.response?.data['error']['message'] ?? message;
+        } catch (_) {}
+      }
+      throw ServerException(message: message);
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<void> skipTodayMenu(DateTime targetDate) async {
+    try {
+      final response = await dio.post(
+        '/menu/skip-today',
+        data: {
+          'target_date': DateHelper.toApiDate(targetDate),
+        },
+      );
+      if (response.statusCode != 200) {
+        throw const ServerException(message: 'Gagal melewati menu hari ini');
       }
     } on DioException catch (e) {
       String message = 'Terjadi kesalahan jaringan';

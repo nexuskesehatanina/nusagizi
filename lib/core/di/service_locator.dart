@@ -56,6 +56,8 @@ import 'package:nusagizi/features/mother/profile/data/datasources/mother_profile
 import 'package:nusagizi/features/mother/profile/data/repositories/mother_profile_repository_impl.dart';
 import 'package:nusagizi/features/mother/profile/domain/repositories/mother_profile_repository.dart';
 import 'package:nusagizi/features/mother/profile/domain/usecases/generate_checkin_token_usecase.dart';
+import 'package:nusagizi/features/mother/profile/domain/usecases/get_mother_profile_usecase.dart';
+import 'package:nusagizi/features/mother/profile/presentation/cubit/mother_profile_cache_cubit.dart';
 import 'package:nusagizi/features/mother/profile/presentation/cubit/invite_access_cubit.dart';
 import 'package:nusagizi/features/mother/profile/data/datasources/child_profile_service.dart';
 import 'package:nusagizi/features/mother/profile/domain/repositories/child_profile_repository.dart';
@@ -153,13 +155,9 @@ import 'package:nusagizi/features/mother/nutrition/domain/usecases/get_daily_sho
 import 'package:nusagizi/features/mother/nutrition/domain/usecases/swap_ingredient_usecase.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/shopping_list_cubit.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/usecases/generate_menu_usecase.dart';
+import 'package:nusagizi/features/mother/nutrition/domain/usecases/skip_today_menu_usecase.dart';
 import 'package:nusagizi/features/mother/nutrition/domain/usecases/reuse_recipe_usecase.dart';
 import 'package:nusagizi/features/mother/nutrition/presentation/cubit/menu_action_cubit.dart';
-import 'package:nusagizi/features/mother/nutrition/data/datasources/whatssapp_service.dart';
-import 'package:nusagizi/features/mother/nutrition/data/repositories/whatsapp_repository_impl.dart';
-import 'package:nusagizi/features/mother/nutrition/domain/repositories/whatsapp_repository.dart';
-import 'package:nusagizi/features/mother/nutrition/domain/usecases/send_whatsapp_message_usecase.dart';
-import 'package:nusagizi/features/mother/nutrition/presentation/cubit/whatssapp_cubit.dart';
 import 'package:nusagizi/core/services/image_upload/data/datasources/image_api_service.dart';
 import 'package:nusagizi/core/services/image_upload/data/datasources/image_storage_service.dart';
 import 'package:nusagizi/core/services/image_upload/data/repositories/image_upload_repository_impl.dart';
@@ -171,6 +169,7 @@ import 'package:nusagizi/features/mother/social/data/repositories/social_reposit
 import 'package:nusagizi/features/mother/social/domain/repositories/social_repository.dart';
 import 'package:nusagizi/features/mother/social/domain/usecases/get_contacts_usecase.dart';
 import 'package:nusagizi/features/mother/social/domain/usecases/delete_contact_usecase.dart';
+import 'package:nusagizi/features/mother/social/domain/usecases/add_contact_by_friend_code_usecase.dart';
 import 'package:nusagizi/features/mother/social/domain/usecases/get_own_child_photos_usecase.dart';
 import 'package:nusagizi/features/mother/social/domain/usecases/get_contact_child_photos_usecase.dart';
 import 'package:nusagizi/features/mother/social/domain/usecases/get_all_child_photos_usecase.dart';
@@ -372,10 +371,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<NutritionRepository>(
     () => NutritionRepositoryImpl(service: sl()),
   );
-  sl.registerLazySingleton<WhatsAppService>(() => WhatsAppServiceImpl());
-  sl.registerLazySingleton<WhatsAppRepository>(
-    () => WhatsAppRepositoryImpl(service: sl()),
-  );
 
   // Use Cases
   // Auth Use Cases
@@ -471,6 +466,9 @@ Future<void> initDependencies() async {
     () =>
         GenerateCheckinTokenUseCase(repository: sl<MotherProfileRepository>()),
   );
+  sl.registerLazySingleton(
+    () => GetMotherProfileUseCase(repository: sl<MotherProfileRepository>()),
+  );
   sl.registerLazySingleton(() => GetUserProfileUseCase(repository: sl()));
   sl.registerLazySingleton(() => UpdateUserProfileUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetCaregiverProfileUseCase(repository: sl()));
@@ -514,6 +512,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<GenerateMenuUseCase>(
     () => GenerateMenuUseCase(repository: sl()),
   );
+  sl.registerLazySingleton<SkipTodayMenuUseCase>(
+    () => SkipTodayMenuUseCase(repository: sl()),
+  );
   sl.registerLazySingleton<GetNutritionTodayUseCase>(
     () => GetNutritionTodayUseCase(repository: sl()),
   );
@@ -545,9 +546,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ReuseRecipeUseCase>(
     () => ReuseRecipeUseCase(repository: sl()),
   );
-  sl.registerLazySingleton<SendWhatsAppMessageUseCase>(
-    () => SendWhatsAppMessageUseCase(repository: sl()),
-  );
 
   // Cubits
   sl.registerFactory<AuthCubit>(
@@ -576,6 +574,9 @@ Future<void> initDependencies() async {
 
   // Mother Home Cubits
   sl.registerLazySingleton(() => ChildrenCacheCubit(getChildrenUseCase: sl()));
+  sl.registerLazySingleton(
+    () => MotherProfileCacheCubit(getMotherProfileUseCase: sl()),
+  );
   sl.registerLazySingleton(() => DailyFocusCubit());
   sl.registerFactory(() => MotherHomeCubit(getChildrenSummaryUseCase: sl()));
 
@@ -599,7 +600,6 @@ Future<void> initDependencies() async {
       addChildProfileUseCase: sl(),
       updateChildProfileUseCase: sl(),
       deleteChildProfileUseCase: sl(),
-      addGrowthReportUseCase: sl(),
       cacheCubit: sl<ChildrenCacheCubit>(),
     ),
   );
@@ -713,6 +713,7 @@ Future<void> initDependencies() async {
     () => MenuActionCubit(
       generateMenuUseCase: sl(),
       reuseRecipeUseCase: sl(),
+      skipTodayMenuUseCase: sl(),
       shoppingListCubit: sl(),
       caregiverShoppingListCubit: sl(),
     ),
@@ -739,9 +740,6 @@ Future<void> initDependencies() async {
   );
   sl.registerFactory(
     () => RecipeCompletionCubit(updateRecipeCompletionUseCase: sl()),
-  );
-  sl.registerFactory(
-    () => WhatsAppCubit(sendWhatsAppMessageUseCase: sl()),
   );
 
   sl.registerFactory(
@@ -800,6 +798,9 @@ Future<void> initDependencies() async {
 
   sl.registerLazySingleton(() => GetContactsUseCase(repository: sl()));
   sl.registerLazySingleton(() => DeleteContactUseCase(repository: sl()));
+  sl.registerLazySingleton(
+    () => AddContactByFriendCodeUseCase(repository: sl()),
+  );
   sl.registerLazySingleton(() => GetAllChildPhotosUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetOwnChildPhotosUseCase(repository: sl()));
   sl.registerLazySingleton(
@@ -810,7 +811,11 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => CreateChildPhotoUseCase(sl()));
 
   sl.registerFactory(
-    () => ContactsCubit(getContactsUseCase: sl(), deleteContactUseCase: sl()),
+    () => ContactsCubit(
+      getContactsUseCase: sl(),
+      deleteContactUseCase: sl(),
+      addContactByFriendCodeUseCase: sl(),
+    ),
   );
   sl.registerFactory(
     () => GalleryCubit(

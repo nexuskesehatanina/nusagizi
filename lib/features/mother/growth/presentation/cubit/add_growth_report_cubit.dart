@@ -7,7 +7,7 @@ class AddGrowthReportCubit extends Cubit<AddGrowthReportState> {
   final AddGrowthReportUseCase addGrowthReportUseCase;
 
   AddGrowthReportCubit({required this.addGrowthReportUseCase})
-      : super(AddGrowthReportInitial());
+    : super(AddGrowthReportInitial());
 
   Future<void> submitReport(AddGrowthReportModel params) async {
     emit(AddGrowthReportLoading());

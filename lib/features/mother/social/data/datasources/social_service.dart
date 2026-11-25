@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:nusagizi/features/mother/social/data/models/create_child_photo_request_model.dart';
 import 'package:nusagizi/core/error/exceptions.dart';
 import 'package:nusagizi/features/mother/social/data/models/child_photo_model.dart';
@@ -8,6 +8,7 @@ import 'package:nusagizi/features/mother/social/data/models/contact_model.dart';
 abstract class SocialService {
   Future<List<ContactModel>> getContacts();
   Future<void> deleteContact(String contactId);
+  Future<String> addContactByFriendCode(String friendCode);
   Future<List<ChildPhotoModel>> getOwnChildPhotos([String? childId]);
   Future<List<ChildPhotoModel>> getContactChildPhotos(String contactId);
   Future<List<ChildPhotoModel>> getAllChildPhotos();
@@ -48,6 +49,37 @@ class SocialServiceImpl implements SocialService {
     } on DioException catch (e) {
       throw ServerException(
         message: e.response?.data?['message'] ?? e.message ?? 'Unknown error',
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<String> addContactByFriendCode(String friendCode) async {
+    try {
+      final response = await _dio.post(
+        '/mother-profiles/contacts',
+        data: {'friend_code': friendCode},
+      );
+      final data = response.data;
+      if (data is Map) {
+        return data['id'] as String? ?? '';
+      }
+      return '';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      String? errorMessage;
+      if (data is Map) {
+        if (data['error'] is Map) {
+          errorMessage = data['error']['message'];
+        } else if (data['error'] is String) {
+          errorMessage = data['error'];
+        }
+        errorMessage ??= data['message'];
+      }
+      throw ServerException(
+        message: errorMessage ?? e.message ?? 'Unknown error',
       );
     } catch (e) {
       throw ServerException(message: e.toString());

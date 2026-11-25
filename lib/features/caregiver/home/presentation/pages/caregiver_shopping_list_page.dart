@@ -9,6 +9,8 @@ import 'package:nusagizi/features/caregiver/home/presentation/cubit/caregiver_sh
 import 'package:nusagizi/features/caregiver/home/presentation/cubit/caregiver_shopping_list_state.dart';
 import 'package:nusagizi/features/caregiver/home/presentation/widgets/caregiver_swap_bottom_sheet_content.dart';
 import 'package:nusagizi/core/widgets/child_avatar.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nusagizi/router.dart';
 
 class CaregiverShoppingListPage extends StatefulWidget {
   final String childId;
@@ -88,17 +90,40 @@ class _CaregiverShoppingListPageState extends State<CaregiverShoppingListPage> {
           subtitle: "Belanja untuk anak ini",
         ),
         body: BlocConsumer<CaregiverShoppingListCubit, CaregiverShoppingListState>(
-          listenWhen: (previous, current) =>
-              current is CaregiverShoppingListLoaded &&
-              current.swapErrorMessage != null &&
-              (previous is! CaregiverShoppingListLoaded ||
-                  previous.swapErrorMessage != current.swapErrorMessage),
+          listenWhen: (previous, current) {
+            if (current is CaregiverShoppingListLoaded) {
+              if (current.swapErrorMessage != null &&
+                  (previous is! CaregiverShoppingListLoaded ||
+                      previous.swapErrorMessage != current.swapErrorMessage)) {
+                return true;
+              }
+              if (current.isSwapSuccess &&
+                  (previous is! CaregiverShoppingListLoaded ||
+                      !previous.isSwapSuccess)) {
+                return true;
+              }
+            }
+            return false;
+          },
           listener: (context, state) {
-            if (state is CaregiverShoppingListLoaded &&
-                state.swapErrorMessage != null) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.swapErrorMessage!)));
+            if (state is CaregiverShoppingListLoaded) {
+              if (state.swapErrorMessage != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.swapErrorMessage!)),
+                );
+              } else if (state.isSwapSuccess) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Bahan berhasil ditukar!"),
+                    backgroundColor: Color(0xFF00A735),
+                  ),
+                );
+
+                context.goNamed(
+                  AppRoutes.homeCaregiver.name,
+                  extra: widget.childId,
+                );
+              }
             }
           },
           builder: (context, state) {

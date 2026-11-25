@@ -6,6 +6,7 @@ import 'package:nusagizi/features/mother/growth/presentation/cubit/latest_growth
 import 'package:nusagizi/features/mother/growth/presentation/cubit/latest_growth_report_state.dart';
 import 'package:nusagizi/features/mother/growth/domain/entities/latest_growth_report_entity.dart';
 import 'package:nusagizi/core/widgets/status_badge.dart';
+import 'package:nusagizi/features/mother/growth/presentation/widgets/chart_info_bottom_sheet.dart';
 
 class SummaryCard extends StatelessWidget {
   final Color accentColor;
@@ -50,7 +51,7 @@ class SummaryCard extends StatelessWidget {
             ),
           );
         } else if (state is LatestGrowthReportSuccess) {
-          return _buildContent(state.data);
+          return _buildContent(context, state.data);
         }
 
         return AppCard(
@@ -73,10 +74,10 @@ class SummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(LatestGrowthReportEntity report) {
+  Widget _buildContent(BuildContext context, LatestGrowthReportEntity report) {
     final d = report.measuredAt;
     int year = d.year;
-    if (year < 100) year += 2000; // Handle 2-digit years parsed incorrectly
+    if (year < 100) year += 2000;
 
     final dateStr =
         '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} $year';
@@ -97,7 +98,34 @@ class SummaryCard extends StatelessWidget {
                   color: Colors.black87,
                 ),
               ),
-              StatusBadge(status: report.status),
+              StatusBadge(
+                status: report.status,
+                onInfoTap: () => showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24.r),
+                    ),
+                  ),
+                  builder: (context) => ChartInfoBottomSheet(
+                    content: const ChartInfoContent(
+                      title: 'Apa itu Z-Score WHO?',
+                      paragraphs: [
+                        'Status pertumbuhan dihitung menggunakan Z-Score — standar internasional WHO yang membandingkan si kecil dengan ribuan anak sehat di seluruh dunia.',
+                      ],
+                      boldTexts: ['Z-Score'],
+                      calloutTitle: 'Cara membacanya:',
+                      calloutLines: [
+                        'Z-Score 0 = tepat di rata-rata',
+                        'Z-Score +1 atau -1 = masih sangat normal',
+                        'Z-Score > +2 atau < -2 = perlu perhatian',
+                      ],
+                      calloutBoldTexts: ['0', '+1 atau -1', '+2 atau < -2'],
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           SizedBox(height: 4.h),
@@ -133,8 +161,8 @@ class SummaryCard extends StatelessWidget {
               SizedBox(width: 8.w),
               Expanded(
                 child: _measureItem(
-                  Icons.face_rounded,
-                  'L.Kepala',
+                  Icons.circle_outlined,
+                  'Lingkar Kepala',
                   report.headCircumferenceCm != null
                       ? '${report.headCircumferenceCm?.toInt()}'
                       : '-',
@@ -162,13 +190,19 @@ class SummaryCard extends StatelessWidget {
             children: [
               Icon(icon, size: 14.sp, color: Colors.black54),
               SizedBox(width: 4.w),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w500,
-                  fontSize: 12.sp,
-                  color: Colors.black54,
+              Expanded(
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12.sp,
+                      color: Colors.black54,
+                    ),
+                  ),
                 ),
               ),
             ],

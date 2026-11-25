@@ -187,4 +187,16 @@ class NutritionRepositoryImpl implements NutritionRepository {
       return Left(ServerFailure(message: e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, void>> skipTodayMenu(DateTime targetDate) async {
+    try {
+      await service.skipTodayMenu(targetDate);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } catch (e) {
+      return Left(ServerFailure(message: e.toString()));
+    }
+  }
 }

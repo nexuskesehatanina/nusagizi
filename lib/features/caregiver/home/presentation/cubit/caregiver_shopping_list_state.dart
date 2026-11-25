@@ -16,16 +16,18 @@ class CaregiverShoppingListLoaded extends CaregiverShoppingListState {
   final List<CaregiverDailyShopGroupEntity> groups;
   final Map<String, bool> checkedMap;
 
-  // Using a separate map for swap loading state so we don't rebuild the entire UI awkwardly
-  // key: recipeId_slot, value: true if loading
   final Map<String, bool> swapLoadingMap;
   final String? swapErrorMessage;
+  final bool isSwapSuccess;
+  final String? swappedChildName;
 
   const CaregiverShoppingListLoaded({
     required this.groups,
     required this.checkedMap,
     this.swapLoadingMap = const {},
     this.swapErrorMessage,
+    this.isSwapSuccess = false,
+    this.swappedChildName,
   });
 
   CaregiverShoppingListLoaded copyWith({
@@ -34,6 +36,8 @@ class CaregiverShoppingListLoaded extends CaregiverShoppingListState {
     Map<String, bool>? swapLoadingMap,
     String? swapErrorMessage,
     bool clearSwapError = false,
+    bool isSwapSuccess = false,
+    String? swappedChildName,
   }) {
     return CaregiverShoppingListLoaded(
       groups: groups ?? this.groups,
@@ -42,6 +46,8 @@ class CaregiverShoppingListLoaded extends CaregiverShoppingListState {
       swapErrorMessage: clearSwapError
           ? null
           : swapErrorMessage ?? this.swapErrorMessage,
+      isSwapSuccess: isSwapSuccess,
+      swappedChildName: swappedChildName ?? this.swappedChildName,
     );
   }
 
@@ -51,6 +57,8 @@ class CaregiverShoppingListLoaded extends CaregiverShoppingListState {
     checkedMap,
     swapLoadingMap,
     swapErrorMessage,
+    isSwapSuccess,
+    swappedChildName,
   ];
 }
 

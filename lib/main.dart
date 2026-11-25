@@ -43,9 +43,6 @@ void main() async {
           ),
   );
 
-  // FIX: Clear cache saat debugging agar perubahan alarm_dummy_data.dart terbaca
-  await HydratedBloc.storage.clear();
-
   // Setup OneSignal
   OneSignalService().initialize("1f3f8347-97eb-4373-bcfc-8c83456a799a");
 

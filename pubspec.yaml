@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+10
+version: 1.0.0+16
 
 environment:
   sdk: ^3.9.2
@@ -65,8 +65,6 @@ dependencies:
   flutter_cache_manager: ^3.4.5
   onesignal_flutter: ^5.7.0
   dotted_border: ^3.1.0
-  url_launcher: ^6.3.2
-  whatsapp_unilink: ^2.1.0
 
 dev_dependencies:
   flutter_test:
@@ -93,11 +91,11 @@ flutter:
   assets:
     - assets/images/
     - assets/vectors/
-
-flutter_launcher_icons:
-  android: true
-  ios: true
-  image_path: "assets/images/icon.png"
+    - assets/data/growth_standards/
+    - assets/data/growth_standards/berat_sesuai_usia/
+    - assets/data/growth_standards/berat_vs_panjang_&_tinggi/
+    - assets/data/growth_standards/imt_sesuai_usia/
+    - assets/data/growth_standards/panjang_&_tinggi_sesuai_usia/
 
   fonts:
     - family: PlusJakartaSans
@@ -116,4 +114,8 @@ flutter_launcher_icons:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
-  
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/icon.png"

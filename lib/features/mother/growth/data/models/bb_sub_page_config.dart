@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:nusagizi/features/mother/growth/presentation/widgets/growth_chart_content.dart'
     show ChartRange;
 
@@ -11,7 +10,6 @@ class ChartAxisConfig {
   final double intervalY;
   final String xAxisLabel;
   final bool isMonths;
-  final double xMultiplier;
 
   const ChartAxisConfig({
     required this.minX,
@@ -22,40 +20,29 @@ class ChartAxisConfig {
     required this.intervalY,
     required this.xAxisLabel,
     this.isMonths = false,
-    this.xMultiplier = 1.0,
   });
 }
-
-typedef SpotsBuilder = List<FlSpot> Function(ChartRange range);
 
 class BbSubPageConfig {
   final String title;
   final String subtitle;
   final String graficLabel;
   final String yAxisLabel;
-  final SpotsBuilder? spotsBuilder;
-  final List<FlSpot>? singleSpots;
   final bool hasAgeDropdown;
-  final Map<ChartRange, ChartAxisConfig>? rangeConfigs;
-  final ChartAxisConfig? singleConfig;
+  final Map<ChartRange, ChartAxisConfig> rangeConfigs;
   final String? analysisType;
   final String? childId;
+  final String? gender;
 
   const BbSubPageConfig({
     required this.title,
     required this.subtitle,
     required this.graficLabel,
     required this.yAxisLabel,
-    this.spotsBuilder,
-    this.singleSpots,
     this.hasAgeDropdown = true,
-    this.rangeConfigs,
-    this.singleConfig,
+    required this.rangeConfigs,
     this.analysisType,
     this.childId,
-  }) : assert(
-         (hasAgeDropdown && rangeConfigs != null && spotsBuilder != null) ||
-             (!hasAgeDropdown && singleConfig != null && singleSpots != null),
-         'Must provide rangeConfigs and spotsBuilder if hasAgeDropdown is true, or singleConfig and singleSpots if false',
-       );
+    this.gender,
+  });
 }

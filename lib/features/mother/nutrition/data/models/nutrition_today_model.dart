@@ -5,6 +5,9 @@ import 'package:nusagizi/features/mother/nutrition/data/models/nutrition_today_s
 class NutritionTodayModel extends NutritionTodayEntity {
   const NutritionTodayModel({
     required super.id,
+    super.ageMonths,
+    required super.menuStatus,
+    super.message,
     required super.calories,
     required super.targetCalories,
     required super.protein,
@@ -22,7 +25,10 @@ class NutritionTodayModel extends NutritionTodayEntity {
     final menuJson = json['menu'] as Map<String, dynamic>?;
 
     return NutritionTodayModel(
-      id: json['id'] as String,
+      id: json['id'] as String? ?? '',
+      ageMonths: (json['age_months'] as num?)?.toInt(),
+      menuStatus: json['menu_status'] as String? ?? 'menu_created',
+      message: json['message'] as String?,
       calories: (json['calories'] as num?)?.toDouble() ?? 0.0,
       targetCalories: (json['target_calories'] as num?)?.toDouble() ?? 0.0,
       protein: (json['protein'] as num?)?.toDouble() ?? 0.0,

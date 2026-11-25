@@ -10,6 +10,14 @@ abstract class GrowthAnalysesState extends Equatable {
 
 class GrowthAnalysesInitial extends GrowthAnalysesState {}
 
+class GrowthAnalysesUpdate extends GrowthAnalysesState {
+  final int revision;
+  const GrowthAnalysesUpdate(this.revision);
+
+  @override
+  List<Object?> get props => [revision];
+}
+
 class GrowthAnalysesLoading extends GrowthAnalysesState {}
 
 class GrowthAnalysesLoaded extends GrowthAnalysesState {

@@ -5,6 +5,7 @@ class DailyMenuModel extends DailyMenuEntity {
   const DailyMenuModel({
     required super.id,
     required super.createdAt,
+    required super.canSkipDay,
     required super.recipes,
   });
 
@@ -12,6 +13,7 @@ class DailyMenuModel extends DailyMenuEntity {
     return DailyMenuModel(
       id: json['id'] as String,
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      canSkipDay: json['can_skip_day'] as bool? ?? true,
       recipes:
           (json['recipes'] as List<dynamic>?)
               ?.map((e) => RecipeModel.fromJson(e as Map<String, dynamic>))

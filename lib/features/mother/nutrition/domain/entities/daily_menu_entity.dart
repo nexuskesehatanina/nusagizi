@@ -4,14 +4,16 @@ import 'package:nusagizi/features/mother/nutrition/domain/entities/recipe_entity
 class DailyMenuEntity extends Equatable {
   final String id;
   final DateTime createdAt;
+  final bool canSkipDay;
   final List<RecipeEntity> recipes;
 
   const DailyMenuEntity({
     required this.id,
     required this.createdAt,
+    required this.canSkipDay,
     required this.recipes,
   });
 
   @override
-  List<Object?> get props => [id, createdAt, recipes];
+  List<Object?> get props => [id, createdAt, canSkipDay, recipes];
 }

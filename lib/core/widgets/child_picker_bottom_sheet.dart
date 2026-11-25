@@ -20,57 +20,67 @@ class ChildPickerBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40.w,
-              height: 4.h,
-              margin: EdgeInsets.only(bottom: 24.h),
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(4.r),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40.w,
+                height: 4.h,
+                margin: EdgeInsets.only(bottom: 24.h),
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(4.r),
+                ),
               ),
             ),
-          ),
-          Text(
-            'Pilih Anak',
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w600,
-              fontSize: 16.sp,
-              color: Colors.black87,
+            Text(
+              'Pilih Anak',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w600,
+                fontSize: 16.sp,
+                color: Colors.black87,
+              ),
             ),
-          ),
-          SizedBox(height: 16.h),
-          BlocBuilder<ChildrenCacheCubit, List<ChildHeaderEntity>>(
-            builder: (context, childrenList) {
-              if (childrenList.isEmpty) {
-                return Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Text(
-                    'Belum ada data anak.',
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w500,
-                      color: Colors.grey,
+            SizedBox(height: 16.h),
+            Flexible(
+              child: BlocBuilder<ChildrenCacheCubit, List<ChildHeaderEntity>>(
+                builder: (context, childrenList) {
+                  if (childrenList.isEmpty) {
+                    return Padding(
+                      padding: EdgeInsets.all(16.w),
+                      child: Text(
+                        'Belum ada data anak.',
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: childrenList.length,
+                    separatorBuilder: (_, _) => const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFF0F0F0),
                     ),
-                  ),
-                );
-              }
+                    itemBuilder: (context, index) {
+                      final child = childrenList[index];
+                      final isSelected = index == selectedIndex;
 
-              return Column(
-                children: List.generate(childrenList.length, (index) {
-                  final child = childrenList[index];
-                  final isSelected = index == selectedIndex;
-
-                  return Column(
-                    children: [
-                      ListTile(
+                      return ListTile(
                         contentPadding: EdgeInsets.symmetric(vertical: 4.h),
                         leading: Stack(
                           children: [
@@ -138,19 +148,14 @@ class ChildPickerBottomSheet extends StatelessWidget {
                           onChildSelected(index);
                           context.pop();
                         },
-                      ),
-                      const Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Color(0xFFF0F0F0),
-                      ),
-                    ],
+                      );
+                    },
                   );
-                }),
-              );
-            },
-          ),
-        ],
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

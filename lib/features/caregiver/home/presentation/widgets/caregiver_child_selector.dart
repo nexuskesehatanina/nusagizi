@@ -19,7 +19,7 @@ class CaregiverChildSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 100.h,
+      height: 108.h,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: children.length + 1,
@@ -45,12 +45,12 @@ class CaregiverChildSelector extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 70.w,
-              width: 70.w,
+              height: 70.r,
+              width: 70.r,
               child: Center(
                 child: Container(
-                  width: 64.w,
-                  height: 64.w,
+                  width: 64.r,
+                  height: 64.r,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white,
@@ -67,9 +67,13 @@ class CaregiverChildSelector extends StatelessWidget {
             SizedBox(height: 8.h),
             Text(
               'Scan QR',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'PlusJakartaSans',
                 fontSize: 12.sp,
+                height: 1.2,
                 color: const Color(0xFF00A735),
                 fontWeight: FontWeight.w600,
               ),
@@ -93,11 +97,11 @@ class CaregiverChildSelector extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 70.w,
-              width: 70.w,
+              height: 70.r,
+              width: 70.r,
               child: Center(
                 child: Container(
-                  padding: EdgeInsets.all(isSelected ? 3.w : 0),
+                  padding: EdgeInsets.all(isSelected ? 3.r : 0),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: isSelected
@@ -116,13 +120,20 @@ class CaregiverChildSelector extends StatelessWidget {
               ),
             ),
             SizedBox(height: 8.h),
-            Text(
-              child['name'],
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 12.sp,
-                color: isSelected ? const Color(0xFF00A735) : Colors.black87,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            SizedBox(
+              width: 70.r,
+              child: Text(
+                child['name'],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 12.sp,
+                  height: 1.2,
+                  color: isSelected ? const Color(0xFF00A735) : Colors.black87,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                ),
               ),
             ),
           ],

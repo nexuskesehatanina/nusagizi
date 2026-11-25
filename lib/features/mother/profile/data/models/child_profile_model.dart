@@ -4,6 +4,7 @@ class ChildProfileModel extends ChildProfileEntity {
   const ChildProfileModel({
     required super.id,
     required super.fullName,
+    required super.birthDate,
     required super.age,
     required super.gender,
     super.photoUrl,
@@ -13,6 +14,7 @@ class ChildProfileModel extends ChildProfileEntity {
     return ChildProfileModel(
       id: json['id'] ?? '',
       fullName: json['full_name'] ?? '',
+      birthDate: json['birth_date'] ?? '',
       age: json['age'] ?? '',
       gender: json['gender'] ?? '',
       photoUrl: json['photo_url'],

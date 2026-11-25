@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nusagizi/core/widgets/headers/header_basic.dart';
 import 'package:nusagizi/core/config/assets/app_images.dart';
+import 'package:nusagizi/core/config/assets/app_vectors.dart';
 import 'package:nusagizi/router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nusagizi/features/auth/presentation/cubit/auth_cubit.dart';
@@ -251,10 +252,14 @@ class _RegisterPageState extends State<RegisterPage>
                         width: double.infinity,
                         height: 50,
                         child: OutlinedButton.icon(
-                          icon: Icon(
-                            Icons.g_mobiledata,
-                            color: Color(0xFF00A735),
-                            size: 30.sp,
+                          icon: SvgPicture.asset(
+                            AppVectors.google,
+                            colorFilter: ColorFilter.mode(
+                              Color(0xFF00A735),
+                              BlendMode.srcIn,
+                            ),
+                            width: 20.sp,
+                            height: 20.sp,
                           ),
                           label: Text(
                             'Masuk dengan Google',
